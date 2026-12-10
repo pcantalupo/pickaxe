@@ -12,9 +12,9 @@
 set -o pipefail
 
 module purge
-module load cutadapt/2.10
+module load cutadapt/5.1
 module load prinseq/0.20.4
-module load gcc/8.2.0 bowtie2/2.3.4.2 samtools/1.14
+module load bowtie2/2.5.4 samtools/1.14
 # Other modules are loaded when needed because there were conflicts with modules
 
 # get software versions
@@ -104,7 +104,7 @@ if [[ ! -e "$STEP_OKFILE" ]]; then
         echo "Doing nothing for this step since input is BAM"
     elif [[ $AIDTYPE = srr ]]; then
         echo "Downloading SRR fastq with fastq-dump"
-        module load sra-toolkit/2.9.2
+        module load sratoolkit/2.9.2
         fastq-dump --split-3 "$AID"        
     elif [[ $AIDTYPE = fastq ]]; then
         echo "Doing nothing for this step since input is Fastq"
@@ -432,7 +432,7 @@ STEP="annotater"
 STEP_OKFILE="$OKFILEDIR""$STEP_NUM"_"$STEP".OK
 date_report ${STEP_NUM} "Annotating "$(grep -c '^>' "$TEMP_OUT")" sequences"
 module purge
-module load blast+/2.13.0
+module load blast-plus/2.13.0
 blastn -version | perl -ne 'if (/blastn: (\S+)/) { print "blast+\t$1\n" }' >> $SVFILE
 grep -q rapsearch $ANNOTCONF   # check if rapsearch is needed
 if [[ $? -eq 0 ]]; then

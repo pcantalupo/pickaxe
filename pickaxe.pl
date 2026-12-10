@@ -69,7 +69,7 @@ else {
 
 sub usage {
   print <<USAGE;
-PICKAXE version 1.0
+PICKAXE version 1.1.0
 
 Pickaxe identifies potential infectious agents in NGS sequencing reads
 
@@ -180,17 +180,17 @@ Options:
                Number of CPU cores to use (default 6)
   --assembler ASSEMBLER
                Supported assemblers are clc_assembler and megahit (default:
-               clc_assembler)
+               megahit)
 
 Dependendies - listed version may not be absolutely required.  Other
 versions were not tested
 
   samtools	1.14
-  bowtie2	2.3.3
-  cutadapt	1.18
+  bowtie2	2.5.4
+  cutadapt	5.1
   PRINSEQ-lite	0.20.4
   RepeatMasker	open-4.0.7
-  clc_assembler	5.1.1.184548-201811011136 (or megahit 1.2.9)
+  megahit	1.2.9 (or clc_assembler 5.1.1.184548-201811011136)
   blast+	2.13.0+
 
 Optional

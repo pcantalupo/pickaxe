@@ -18,7 +18,7 @@ our $JOBSDIR = $jobsdir;
 
 our $PICKAXECONF = "pickaxe.config";
 our $ANNOTCONF = "annotater.config";
-our $ASSEMBLER = "clc_assembler";
+our $ASSEMBLER = "megahit";
 our $OUTDIRSUFFIX = ".pickaxe";
 our $VIRUSBAM     = "kv.vrs.hg19.bam";
 
