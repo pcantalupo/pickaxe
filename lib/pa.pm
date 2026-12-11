@@ -317,6 +317,8 @@ sub _collate_virus {
   print "Running collate virus\n" if ($self->debug);
 
   my $outfile = $self->{params}{summarizefile};
+  # summarizebam_by_ref.pl exits 0 without samtools, which would leave a header-only report
+  croak "samtools not found on PATH; needed for $outfile\n" if system("command -v samtools > /dev/null 2>&1");
   my $header = "aid\taccession\tvname\tvlength\tseqcov\tavgdepth\taligns\tavgMAPQ\tavgScore\tavgEditDist\n";
   open (my $out, ">", $outfile) or die "Can't open $outfile: $!\n";
   print $out $header;
@@ -348,6 +350,9 @@ sub extendcontigs {
   };
     
   print "Running extend contigs\n" if ($self->debug);
+
+  # extendsequence.pl exits 0 without blastn or samtools, which would leave empty extension results
+  croak "blastn and samtools must be on PATH for --extendcontigs\n" if system("command -v blastn > /dev/null 2>&1 && command -v samtools > /dev/null 2>&1");
 
   my $blastreportfile = $self->{params}{collatefile};
   if (! -e $blastreportfile) {  #   "report_BLAST.tsv"

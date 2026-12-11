@@ -22,6 +22,17 @@ This README.md and for more details run `pickaxe.pl -h`
   + diamond 2.0.15
   + rapsearch v2.24 (optional)
   + sra-tools 3.2.1 (optional; `fasterq-dump` downloads SRA accessions)
++ The report commands run in your own shell, not in the job, so the tools they call must be on PATH there:
+
+  | Command | Needs on PATH |
+  |---|---|
+  | `--collate blast` | nothing beyond PICKAXE and annotater's Perl modules |
+  | `--collate virus` | `samtools` |
+  | `--collate both` | `samtools` |
+  | `--extendcontigs` | `blastn` and `makeblastdb` (blast+), `samtools` |
+  | `--stats` | nothing; it reads each sample's `pickaxe.job.<ID>.out` |
+
+  `--collate virus`/`both` and `--extendcontigs` stop with an error if `samtools` or `blastn` is missing.
 
 # Test Dataset
 
