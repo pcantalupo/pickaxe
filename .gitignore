@@ -5,5 +5,5 @@ t/SRR11074364_.pickaxe*
 t/fasttest_*
 t/subx
 t/report_*
-t/test_singularity_pickaxe
+t/test_*
 TODO
