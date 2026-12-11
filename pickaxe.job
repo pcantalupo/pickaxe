@@ -20,6 +20,7 @@ module load bowtie2/2.5.4 samtools/1.14
 # get software versions
 SVFILE="software_versions.tsv"
 rm -f $SVFILE
+echo -e "pickaxe\t__PICKAXE_VERSION__" >> $SVFILE
 bowtie2 --version | perl -ne 'if (/version (\S+)/) { print "bowtie2\t$1\n"; exit 0 }' >> $SVFILE
 echo -e "cutadapt\t"$(cutadapt --version) >> $SVFILE
 prinseq-lite.pl -version | tr ' ' '\t' >> $SVFILE

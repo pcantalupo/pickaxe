@@ -10,6 +10,9 @@ use Cwd;
 use Carp;
 use Data::Dumper;
 
+# Version
+our $VERSION="1.1.5";
+
 # Determine PICKAXE directory
 my $pickaxe_path = `echo \`which pickaxe.pl\``;
 chomp $pickaxe_path;
@@ -571,6 +574,7 @@ sub runjobs {
         s/__ASSEMBLER__/$self->{params}{assembler}/;
         s/__SKIP_RM__/$self->{params}{skip_repeatmasker}/;
         s/__REMOTETAX__/$self->{params}{remotetax}/;
+        s/__PICKAXE_VERSION__/$VERSION/;
         
         my $vi = $self->virusindex; s/__VIRUSINDEX__/$vi/;
 
