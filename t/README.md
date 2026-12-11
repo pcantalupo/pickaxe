@@ -1,5 +1,23 @@
 # Testing Pickaxe
 
+## Fast test on HTC
+
+`t/fasttest.sh` runs every pipeline step (preprocessing, two-index subtraction, virus mapping, megahit assembly, RepeatMasker, filters, annotater BLAST with local taxonomy) on the 10k-read sample in under a minute. It uses small references on `/vast/uchandran/pgc92/refs` (fast storage) instead of the full set on `/ix/jpipas`; each subfolder there has a README describing how it was built.
+
+```
+t/fasttest.sh            # output in t/fasttest_YYYYmmdd_HHMMSS/
+t/fasttest.sh OUTDIR     # OUTDIR must not exist yet
+```
+
+The script sources `local/environment.txt`, sets `BOWTIE2_INDEXES`, `BLASTDB`, `TAXASQL`, `NAMESDMP` and `NODESDMP` to the `/vast` copies, puts the `/vast` RepeatMasker first on `PATH`, and submits two Slurm jobs to AMD nodes (`SBATCH_CONSTRAINT=amd`):
+
+1. the pipeline job (log: `SRR11074364_.pickaxe/pickaxe.job.SRR11074364_.out`)
+2. a report job that starts after the pipeline job succeeds (`--dependency=afterok`), loads `samtools/1.14` and `blast-plus/2.13.0`, and runs `pickaxe.pl --collate both`, `--extendcontigs` and `--stats` (log: `reports.out`)
+
+The report job ends with a check: BK polyomavirus (`NC_001538`) must be in `report_BLAST.tsv` and `report_ViralRefSeq.tsv`, and the contig extension BLAST must have produced output. It prints `FASTTEST PASS`, or one `FASTTEST FAIL: ...` line per failed check and exits 1.
+
+## Full test
+
 Testing pickaxe using default parameters with the commands below requires the following
 - 1) ref_viruses_rep_genomes bowtie2 index and the ref_viruses_rep_genomes.fa file used to create the index. These files need to be in the folder specified by the environment variable 'BOWTIE2_INDEXES'
 - 2) ref_viruses_rep_genomes blast database

@@ -53,6 +53,37 @@ TRIM_RIGHT=__TRIMRIGHT__
 SKIPMESSAGE="Skipping step since it has already been performed"
 OKFILEDIR="okfiles/"
 
+# Preflight: sbatch copies PATH, PERL5LIB and env vars from the shell that ran pickaxe.pl; fail fast if any are missing
+PREFLIGHT_VARS="BOWTIE2_INDEXES"
+PREFLIGHT_PROGS="preprocessing_parallel.sh subxpipeline.pl relabundance.pl RepeatSorter.pl getseqs_minlength.pl entropy.pl Reann.pl"
+if [[ $REMOTETAX != 1 ]]; then
+    PREFLIGHT_VARS="$PREFLIGHT_VARS TAXASQL NAMESDMP NODESDMP"
+    PREFLIGHT_PROGS="$PREFLIGHT_PROGS acc2lineage_wrapper.sh"
+fi
+if [[ $SKIP_RM == 0 ]]; then
+    PREFLIGHT_PROGS="$PREFLIGHT_PROGS RepeatMasker"
+fi
+for v in $PREFLIGHT_VARS; do
+    if [[ -z "${!v}" ]]; then
+        echo "ERROR: preflight: environment variable $v is not set in the shell that ran pickaxe.pl"
+        exit 1
+    fi
+done
+for p in $PREFLIGHT_PROGS; do
+    path=$(command -v "$p")
+    if [[ -z "$path" ]]; then
+        echo "ERROR: preflight: $p is not on PATH. Source local/environment.txt before running pickaxe.pl"
+        exit 1
+    fi
+    # perl -c loads every module the script uses, so it catches PERL5LIB gaps and XS modules built for another perl
+    if [[ $p != *.sh ]] && ! msg=$(perl -c "$path" 2>&1); then
+        echo "$msg"
+        echo "ERROR: preflight: $p does not compile under perl $(perl -e 'print $^V')"
+        exit 1
+    fi
+done
+echo "Preflight OK (perl $(perl -e 'print $^V'))"
+
 echo -e "\nPipeline starting: $(date)" && s=$(date +%s)
 echo SLURM_JOBID: $SLURM_JOBID
 mkdir -p $OKFILEDIR

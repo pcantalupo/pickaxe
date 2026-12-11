@@ -1,5 +1,6 @@
 local/
 t/KEEP*
 t/SRR11074364_.pickaxe*
+t/fasttest_*
 t/subx
 TODO

@@ -10,6 +10,7 @@ This README.md and for more details run `pickaxe.pl -h`
 # Installation
 + Install [annotater](https://github.com/pcantalupo/annotater) and test that it is working.
 + Add the `pickaxe` folder to PATH and `pickaxe/lib` to PERL5LIB.
++ Set `BOWTIE2_INDEXES`, and unless you use `--remotetax`, also `TAXASQL`, `NAMESDMP` and `NODESDMP`, in the shell that runs `pickaxe.pl`. `sbatch` passes that shell's environment into the job. At startup the job checks these variables, checks that the PICKAXE, annotater and RepeatMasker scripts are on PATH, and checks that each Perl script compiles; if any check fails it exits with `ERROR: preflight: ...`.
 + Install the following software. The listed version may not be absolutely required.  Other versions were not tested
   + samtools 1.14
   + bowtie2 2.5.4
@@ -32,6 +33,7 @@ following 1) ref_viruses_rep_genomes bowtie2 index and the ref_viruses_rep_genom
 file used to create the index, 2) ref_viruses_rep_genomes blast database, and 3)
 the NCBI taxonomy database.  Note: add --shell parameter to run without
 submitting a SLURM sbatch job. If you do not have these items installed, see the Docker section below.
+On the Pitt HTC cluster, `t/fasttest.sh` runs every step against small references on `/vast` in under a minute; see `t/README.md`.
 
 ```
 pickaxe.pl --rm_default_index SRR11074364_
@@ -43,6 +45,8 @@ pickaxe.pl --stats SRR11074364_
 This will generate the following output files:
 
 ```
+report_BLAST.tsv
+report_ViralRefSeq.tsv
 SRR11074364_.pickaxe/
 ├── annotator/
 ├── assembly.ra.tsv
@@ -54,8 +58,6 @@ SRR11074364_.pickaxe/
 ├── pickaxe.job
 ├── pickaxe.job.SRR11074364_.out
 ├── pickaxe.OK
-├── report_BLAST.tsv
-├── report_ViralRefSeq.tsv
 ├── software_versions.tsv
 ├── SRR11074364_1_5k.fastq -> /path/to/t/SRR11074364_1_5k.fastq
 ├── SRR11074364_2_5k.fastq -> /path/to/t/SRR11074364_2_5k.fastq
@@ -76,7 +78,7 @@ found in the BAM file
 
 The `report_ViralRefSeq.tsv` file should show the following: number of alignments to BKV ~1500 (column 'aligns'), sequence coverage ~87% (column 'seqcov') and average depth ~22 (column 'avgdepth').
 
-The longest contig annotated by the BLAST pipeline as BKV should be ~1200bp (see `report_BLAST.tsv`).
+The longest contig annotated by the BLAST pipeline as BKV should be ~2100bp (see `report_BLAST.tsv`).
 
 
 # Docker
@@ -85,7 +87,7 @@ You can test pickaxe using the Docker image if you do not have any of the requir
 
 `docker build -t pickaxe .`
 
-Then enter the `t` directory and following the instructions in the `README.txt`
+Then enter the `t` directory and follow the instructions in `t/README.md`
 
 
 
