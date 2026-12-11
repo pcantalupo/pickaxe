@@ -26,14 +26,27 @@ echo -e "$fastqfile contains $fastqreads FASTQ reads"
 #
 tmp=$((totalL/(threads*4)))
 lines=$((tmp*4))
+rm -f xa*    # chunks left by a failed earlier run would be merged into the output
 split -l $lines -a4 $fastqfile
 
+pids=()
 for x in xa*; do    # xaaaa, xaaab
   mv $x $x.fastq    # xaaaa.fastq (cutadapt requires suffix on filename)
   preprocessing.sh $x.fastq $quality_cutoff $entropy_cutoff $length_cutoff $trim_left $trim_right "$adapteroptions" \
                    > $x.preprocess.log 2>&1 &  # xaaaa.preprocess.log
+  pids+=($!)
 done
-wait
+
+# a bare 'wait' always returns 0, so wait on each chunk to catch a failed one
+failed=0
+for pid in "${pids[@]}"; do
+  wait "$pid" || failed=1
+done
+if [[ $failed == 1 ]]; then
+  cat xa*preprocess.log
+  echo "ERROR: a preprocessing chunk failed; see the chunk logs above"
+  exit 1
+fi
 
 
 # Collate log files and preprocessed fastq files
