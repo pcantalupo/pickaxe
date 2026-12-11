@@ -21,7 +21,7 @@ This README.md and for more details run `pickaxe.pl -h`
   + blast+ 2.13.0
   + diamond 2.0.15
   + rapsearch v2.24 (optional)
-  + sra-toolkit 2.9.2 (optional)
+  + sra-tools 3.2.1 (optional; `fasterq-dump` downloads SRA accessions)
 
 # Test Dataset
 

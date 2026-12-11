@@ -134,9 +134,9 @@ if [[ ! -e "$STEP_OKFILE" ]]; then
     if [[ $AIDTYPE = bam ]]; then
         echo "Doing nothing for this step since input is BAM"
     elif [[ $AIDTYPE = srr ]]; then
-        echo "Downloading SRR fastq with fastq-dump"
-        module load sratoolkit/2.9.2
-        fastq-dump --split-3 "$AID"        
+        echo "Downloading SRR fastq with fasterq-dump"
+        module load sra-tools/3.2.1
+        fasterq-dump --split-3 "$AID"
     elif [[ $AIDTYPE = fastq ]]; then
         echo "Doing nothing for this step since input is Fastq"
     else

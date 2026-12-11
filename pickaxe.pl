@@ -197,7 +197,7 @@ Optional
 
   diamond       2.0.15
   rapsearch	v2.24
-  sra-toolkit	2.9.2
+  sra-tools	3.2.1
 
 
 
