@@ -159,7 +159,7 @@ sub mapper {
     
   my $cmd = "bowtie2 $sensitive $local -p $self->{threads} -x $indx_path -U $seqfiles -t > $self->{sam} 2> $self->{logfile}";
   print "$self->{i}: $cmd\n";
-  `$cmd`;
+  system($cmd) == 0 or croak "bowtie2 failed on index $indx (exit " . ($? >> 8) . "); see $self->{logfile}\n";
 
   if ($i == 0 && $self->{delete_orig_seq}) {   # default is to keep original sequence files (i.e. foo_1.fastq and foo_2.fastq)
     unlink (@{$self->{seqfile}});
@@ -188,8 +188,9 @@ sub mapmetrics {
     }  
     if (/(\d+) \(\S+\) aligned 0 times/) {
       $unmapped = $1;
-    }  
+    }
   }
+  croak "no read counts in $self->{logfile}; bowtie2 did not finish\n" unless defined $total && defined $unmapped;
   my $m = { indx => $indx, total => $total, unmapped => $unmapped, mapped => ($total - $unmapped) };
   push (@{$self->{metrics}}, $m);
   
@@ -210,7 +211,7 @@ sub unmapped {
   # extract unmapped from SAM file
   my $cmd = "samtools fastq -f 4 $self->{sam} > $unmapped";
   #print "$i: $cmd\n";
-  `$cmd`; 
+  system($cmd) == 0 or croak "samtools fastq failed on $self->{sam}\n";
   
   # delete SAM by default
   unless (exists $self->{keep_subx_sam}) {
