@@ -69,7 +69,7 @@ else {
 
 sub usage {
   print <<USAGE;
-PICKAXE version 1.1.0
+PICKAXE version 1.1.2
 
 Pickaxe identifies potential infectious agents in NGS sequencing reads
 
