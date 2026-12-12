@@ -50,7 +50,15 @@ prinseq-lite.pl -fastq "$base_prefix".cutadapt.fastq \
                 -trim_left "$trim_left" -trim_right "$trim_right" \
                 -min_len "$length_cutoff" -no_qual_header \
                 -out_good "$base_prefix".cutadapt.prinseq -out_bad null
-mv -f "$base_prefix".cutadapt.prinseq.fastq "$base_prefix".preprocessed.fastq
+if [[ -f "$base_prefix".cutadapt.prinseq.fastq ]]; then
+  mv -f "$base_prefix".cutadapt.prinseq.fastq "$base_prefix".preprocessed.fastq
+else
+  # prinseq writes no -out_good file when no reads pass. Zero passing reads is a
+  # valid result, not an error, so write an empty chunk file instead of letting the
+  # mv fail: under 'set -e' that failure would make preprocessing_parallel.sh stop Step 3.
+  # (': >' creates the file, or truncates it to 0 bytes if it exists)
+  : > "$base_prefix".preprocessed.fastq
+fi
 
 # Post cleanup
 rm -vf $fastqfile                     # remove unneeded input fastq file
