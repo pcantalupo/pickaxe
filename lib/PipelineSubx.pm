@@ -95,12 +95,41 @@ sub run {
   my $i = 0;
   for (my $i = 0; $i <= $#indx; $i++) {
     $self->{i} = $i;
+    my $okfile = "subx." . basename($indx[$i]) . ".OK";
+
+    # index finished in an earlier, cancelled run: reuse its counts and its unmapped reads
+    if (-e $okfile) {
+      open (my $fh, "<", $okfile) or croak "Can't open $okfile: $!\n";
+      chomp (my $line = <$fh>);
+      close ($fh);
+      my ($indx, $total, $unmapped, $outfile) = split (/\t/, $line);
+      croak "$okfile names $outfile but it does not exist\n" if (! -e $outfile);
+      push (@{$self->{metrics}}, { indx => $indx, total => $total, unmapped => $unmapped, mapped => ($total - $unmapped) });
+      $self->seqfiles( [ $outfile ] );
+      print "$i: skipping $indx, finished in an earlier run\n";
+      next;
+    }
+
+    my @input = @{$self->seqfiles};
     $self->mapper;
     $self->mapmetrics;
-    $self->unmapped;        
+    $self->unmapped;
+
+    # mark this index done, then delete its input; deleting only after the marker exists lets a cancelled run resume here
+    my $m = $self->{metrics}[-1];
+    open (my $fh, ">", $okfile) or croak "Can't write $okfile: $!\n";
+    print $fh join ("\t", $m->{indx}, $m->{total}, $m->{unmapped}, $self->seqfiles->[0]), "\n";
+    close ($fh) or croak "Can't close $okfile: $!\n";
+    if ($i == 0 && $self->{delete_orig_seq}) {   # default is to keep original sequence files (i.e. foo_1.fastq and foo_2.fastq)
+      unlink (@input);
+    }
+    if ($i > 0 && ! exists $self->{keep_unmapped}) {  # default is to delete subsequent input sequences
+      unlink (@input);
+    }
   }
 
   $self->report;
+  unlink (glob ("subx.*.OK"));   # subtraction finished; the markers are only for resuming a cancelled run
 }
 
 
@@ -160,14 +189,6 @@ sub mapper {
   my $cmd = "bowtie2 $sensitive $local -p $self->{threads} -x $indx_path -U $seqfiles -t > $self->{sam} 2> $self->{logfile}";
   print "$self->{i}: $cmd\n";
   system($cmd) == 0 or croak "bowtie2 failed on index $indx (exit " . ($? >> 8) . "); see $self->{logfile}\n";
-
-  if ($i == 0 && $self->{delete_orig_seq}) {   # default is to keep original sequence files (i.e. foo_1.fastq and foo_2.fastq)
-    unlink (@{$self->{seqfile}});
-  }
-   
-  if ($i > 0 && ! exists $self->{keep_unmapped}) {  # default is to delete subsequent input sequences
-    unlink (@{$self->{seqfile}});
-  }
 }
 
 # Mapmetrics - parse Bowtie2 log file for the number of reads aligned, num read mapped
