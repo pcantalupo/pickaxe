@@ -9,7 +9,7 @@ t/fasttest.sh            # output in t/fasttest_YYYYmmdd_HHMMSS/
 t/fasttest.sh OUTDIR     # OUTDIR must not exist yet
 ```
 
-The script sources `local/environment.txt`, sets `BOWTIE2_INDEXES`, `BLASTDB`, `TAXASQL`, `NAMESDMP` and `NODESDMP` to the `/vast` copies, puts the `/vast` RepeatMasker first on `PATH`, and submits two Slurm jobs to AMD nodes (`SBATCH_CONSTRAINT=amd`):
+The script sources `local/environment.txt`, sets `BOWTIE2_INDEXES`, `BLASTDB`, `TAXASQL`, `NAMESDMP` and `NODESDMP` to the `/vast` copies, puts the `/vast` RepeatMasker first on `PATH`, and submits two Slurm jobs to AMD nodes (the pipeline job through `pickaxe.pl`'s default `--constraint amd`, the report job with `sbatch --constraint=amd`):
 
 1. the pipeline job (log: `SRR11074364_.pickaxe/pickaxe.job.SRR11074364_.out`)
 2. a report job that starts after the pipeline job succeeds (`--dependency=afterok`), loads `samtools/1.14` and `blast-plus/2.13.0`, and runs `pickaxe.pl --collate both`, `--extendcontigs` and `--stats` (log: `reports.out`)

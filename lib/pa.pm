@@ -163,6 +163,18 @@ sub new {
     croak "Assembler '$assem' not supported. Please choose either clc_assembler or megahit\n";
   }
 
+  # Slurm node constraint (needed for pickaxejob submitted with sbatch)
+  $self->{params}{constraint} //= 'amd';
+  my $c = $self->{params}{constraint};
+  unless ($c eq '' || $self->{params}{shell} || $self->{params}{test}
+          || exists $self->{params}{collate} || exists $self->{params}{extendcontigs} || exists $self->{params}{stats}) {
+    # --test-only asks Slurm whether the job could be scheduled; it submits nothing
+    my $out = `sbatch --test-only --constraint='$c' --wrap=true 2>&1`;
+    if ($?) {
+      croak "Error: sbatch rejected --constraint '$c'. Use --constraint FEATURE for a node feature on this cluster, or --constraint '' for none.\nsbatch said: $out";
+    }
+  }
+
   # adapter file
   if (exists $self->{params}{adapterfile} && -e $self->{params}{adapterfile}) {
     my $af = $self->{params}{adapterfile};
@@ -557,6 +569,8 @@ sub runjobs {
         my $email = $self->email; s/__EMAIL__/$email/;
         s/__WALLTIME__/$self->{params}{walltime}/;
         s/__CPUS__/$self->{params}{cpus}/;
+        next if (/__CONSTRAINT__/ && $self->{params}{constraint} eq '');  # --constraint '': drop the #SBATCH line
+        s/__CONSTRAINT__/$self->{params}{constraint}/;
         s/__MEM__/$self->{params}{cpus}*16/e;
         s/__OUTPUTFILE__/$joboutputfile/;
         s/__NAME__/$jobname/;

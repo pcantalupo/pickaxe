@@ -34,7 +34,6 @@ mkdir -p "$out"
 ln -s "$here/SRR11074364_1_5k.fastq" "$here/SRR11074364_2_5k.fastq" "$out/"
 cd "$out"
 
-export SBATCH_CONSTRAINT=amd
 opts=(--config "$here/pickaxe.config" --annotconf "$here/annotater.config"
       --virusindex Polyomaviridae --virusfasta Polyomaviridae.fa)
 
@@ -47,7 +46,7 @@ jobid=$(grep -oE '[0-9]+$' <<< "$submit")
 
 # 2. report job: runs after the pipeline job succeeds; collate/extendcontigs/stats run inside
 #    pickaxe.pl (not via sbatch) and need samtools and blastn, so they go in their own job
-sbatch --dependency=afterok:"$jobid" --kill-on-invalid-dep=yes --job-name=fasttest.reports --time=0:30:00 -c 2 \
+sbatch --dependency=afterok:"$jobid" --kill-on-invalid-dep=yes --job-name=fasttest.reports --time=0:30:00 -c 2 --constraint=amd \
     --output="$out/reports.out" <<EOF
 #!/bin/bash
 module purge

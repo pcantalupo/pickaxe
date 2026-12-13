@@ -10,6 +10,7 @@ my $params = {};
 GetOptions ($params, "aidfile|a=s",
                       "config=s", "annotconf=s",  # pickaxe config file and annotater config file
                       "walltime|w=s", "cpus|c=i", "email=s",
+                      "constraint=s",  # Slurm node feature, written to the job file as #SBATCH --constraint
                       "jobsdir=s",
                       "virusindex=s", "virusfasta=s",   # reference bowtie2 index to align unmapped reads against
                       "subx=s@",     # prepend subtraction index to default set of subx indices
@@ -178,6 +179,10 @@ Options:
                TIME format is HH:MM:SS (default 48:00:00)
   -c CPUS, --cpus CPUS
                Number of CPU cores to use (default 6)
+  --constraint FEATURE
+               Slurm node feature, written to the job file as
+               #SBATCH --constraint (default amd). Use --constraint ''
+               to submit without one
   --assembler ASSEMBLER
                Supported assemblers are clc_assembler and megahit (default:
                megahit)

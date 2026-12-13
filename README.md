@@ -11,6 +11,7 @@ This README.md and for more details run `pickaxe.pl -h`
 + Install [annotater](https://github.com/pcantalupo/annotater) and test that it is working.
 + Add the `pickaxe` folder to PATH and `pickaxe/lib` to PERL5LIB.
 + Set `BOWTIE2_INDEXES`, and unless you use `--remotetax`, also `TAXASQL`, `NAMESDMP` and `NODESDMP`, in the shell that runs `pickaxe.pl`. `sbatch` passes that shell's environment into the job. At startup the job checks these variables, checks that the PICKAXE, annotater and RepeatMasker scripts are on PATH, and checks that each Perl script compiles; if any check fails it exits with `ERROR: preflight: ...`.
++ `pickaxe.pl` writes `#SBATCH --constraint=amd` into each job file by default. Before submitting, it asks `sbatch --test-only` whether the cluster accepts the constraint and stops with an error if not. Use `--constraint FEATURE` for another Slurm node feature, or `--constraint ''` for none. A `SBATCH_CONSTRAINT` environment variable overrides the `#SBATCH` line.
 + Install the following software. The listed version may not be absolutely required.  Other versions were not tested
   + samtools 1.14
   + bowtie2 2.5.4
