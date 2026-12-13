@@ -93,6 +93,13 @@ The `report_ViralRefSeq.tsv` file should show the following: number of alignment
 The longest contig annotated by the BLAST pipeline as BKV should be ~2100bp (see `report_BLAST.tsv`).
 
 
+# Troubleshooting
+
+## `Use of uninitialized value $fhmappings in unlink ... prinseq-lite.pl`
+
+Harmless warning from a bug in PRINSEQ-lite 0.20.4. It appears when a preprocessing chunk has zero reads that pass the prinseq filters. No reads are lost and the run continues; `preprocessing.sh` writes an empty chunk file in that case.
+
+
 # Docker
 
 You can test pickaxe using the Docker image if you do not have any of the required databases or dependencies installed. First install Docker on your system and build the pickaxe image:
