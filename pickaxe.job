@@ -162,6 +162,12 @@ if [[ $AIDTYPE = fastq || $AIDTYPE = srr ]]; then
     # Treat the fastq seqs as the "unmapped_reads". Concatenate fastq files into $TEMP_OUT.
     FQFILES=("$AID"*)
     SUFFIX="${FQFILES[0]##*.}"
+    rm -f "$TEMP_OUT"   # a rerun would otherwise append a second copy
+    if [[ ${#FQFILES[@]} -eq 1 && $SUFFIX != gz && $SUFFIX != bz2 ]]; then
+        # one uncompressed file: link instead of copying it
+        ln -sf "${FQFILES[0]}" "$TEMP_OUT"
+        echo "ln -s ${FQFILES[0]} $TEMP_OUT"
+    else
     for f in "${FQFILES[@]}"; do
     	case "$SUFFIX" in
     	bz2) bzip2 -dc "$f" >> "$TEMP_OUT"
@@ -175,6 +181,7 @@ if [[ $AIDTYPE = fastq || $AIDTYPE = srr ]]; then
     	     ;;
     	esac
     done
+    fi
 else
     echo "samtools fastq"
     if [[ ${AID##*.} = bam ]]; then
