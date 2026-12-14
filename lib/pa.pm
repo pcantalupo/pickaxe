@@ -11,7 +11,7 @@ use Carp;
 use Data::Dumper;
 
 # Version
-our $VERSION="1.1.10";
+our $VERSION="1.1.11";
 
 # Determine PICKAXE directory
 my $pickaxe_path = `echo \`which pickaxe.pl\``;
