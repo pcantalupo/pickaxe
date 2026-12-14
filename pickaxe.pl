@@ -200,7 +200,7 @@ versions were not tested
 
 Optional
 
-  diamond       2.0.15
+  diamond       2.0.15,2.2.2
   rapsearch	v2.24
   sra-tools	3.2.1
 

@@ -20,7 +20,7 @@ This README.md and for more details run `pickaxe.pl -h`
   + RepeatMasker open-4.0.7
   + megahit 1.2.9 (or clc_assembler 5.1.1.184548-201811011136)
   + blast+ 2.13.0
-  + diamond 2.0.15
+  + diamond 2.0.15,2.2.2
   + rapsearch v2.24 (optional)
   + sra-tools 3.2.1 (optional; `fasterq-dump` downloads SRA accessions)
 + The report commands run in your own shell, not in the job, so the tools they call must be on PATH there:

@@ -475,8 +475,8 @@ if [[ $? -eq 0 ]]; then
 fi
 grep -q diamond $ANNOTCONF   # check if diamond is needed
 if [[ $? -eq 0 ]]; then
-    echo "Loading module diamond/2.0.15"
-    module load diamond/2.0.15
+    echo "Loading module diamond/2.2.2"
+    module load diamond/2.2.2
     diamond version | perl -pe 's/ version /\t/' >> $SVFILE
 fi
 TEMP_IN=${TEMP_OUT}
