@@ -6,10 +6,12 @@ use POSIX;
 use File::Basename;
 
 # GCF_000001405.39_top_level is hg38
-our @indx = qw/NT_rRNA
-              Homo_sapiens.GRCh37.74.ncrna
-              refseq.human.rna
+# refseq.human.rna first: it removes most reads in human samples, so later steps align fewer reads;
+# the genome stays last because it is the slowest index per read
+our @indx = qw/refseq.human.rna
               ucsc_genes_hg38
+              NT_rRNA
+              Homo_sapiens.GRCh37.74.ncrna
               GCF_000001405.39_top_level
               /;
 
