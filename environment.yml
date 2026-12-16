@@ -9,7 +9,7 @@ dependencies:
   - bioconda::samtools=1.14
   - bioconda::bowtie2=2.4.5
   - bioconda::cutadapt=4.1
-  - bioconda::prinseq=0.20.4
+  - bioconda::fastp=1.0.1
   - bioconda::repeatmasker=4.1.2
   - bioconda::megahit=1.2.9
   - bioconda::diamond=2.0.15

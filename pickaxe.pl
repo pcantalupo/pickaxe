@@ -27,7 +27,7 @@ GetOptions ($params, "aidfile|a=s",
                       "exitrm",     # exit after repeatmasker (used when you want unmapped and repeatmasked contigs)
                       "exitent",    # exit after entropy (used when you want the quality contigs: assembly.RM.fa.good.fa.500bp.ent.fa)
                       "negreflist=s",
-                      "adapterset=s", "adapterfile=s",   # adapterset not implemented yet in preprocessing.sh
+                      "adapterset=s", "adapterfile=s",   # adapterset is not implemented; adapterfile supplies extra cutadapt options
                       "shell|s",
                       "test|t", "force|f",
                       "debug", "help|h",
@@ -119,8 +119,8 @@ input is a BAM or FASTQ, the output folder name will have contain a
       indexes such as hg38 
   kv.vrs.hg19.bam
       the alignment results of unmapped reads to the reference database 
-  preprocess.log
-      the log file of cutadapt and prinseq
+  fastp.json, fastp.html
+      the fastp preprocessing report (read counts, adapters, quality)
   annotator/
       The annotater results directory.  In this directory you will find a
       *BE.report.txt file which contains the BLAST pipeline results and
@@ -193,7 +193,7 @@ versions were not tested
   samtools	1.14
   bowtie2	2.5.4
   cutadapt	5.1
-  PRINSEQ-lite	0.20.4
+  fastp	1.0.1
   RepeatMasker	open-4.0.7
   megahit	1.2.9 (or clc_assembler 5.1.1.184548-201811011136)
   blast+	2.13.0+

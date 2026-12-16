@@ -16,7 +16,7 @@ This README.md and for more details run `pickaxe.pl -h`
   + samtools 1.14
   + bowtie2 2.5.4
   + cutadapt 5.1
-  + PRINSEQ-lite 0.20.4
+  + fastp 1.0.1
   + RepeatMasker open-4.0.7
   + megahit 1.2.9 (or clc_assembler 5.1.1.184548-201811011136)
   + blast+ 2.13.0
@@ -65,6 +65,8 @@ SRR11074364_.pickaxe/
 ├── assembly.RM.fa
 ├── assembly.RM.fa.fai
 ├── extendedcontigs/
+├── fastp.html
+├── fastp.json
 ├── kv.vrs.hg19.bam
 ├── okfiles/
 ├── pickaxe.job
@@ -78,6 +80,7 @@ SRR11074364_.pickaxe/
 
 The description of the files:
 + `unmapped.fq.gz` - 'non-host' reads that survived QC filtering and subtraction against host genomes.
++ `fastp.json`, `fastp.html` - fastp preprocessing report (read counts before and after filtering, adapters found, quality)
 + `assembly.RM.fa` - raw contigs
 + `kv.vrs.hg19.bam` - bowtie2 alignments to the Viral RefSeq database
 + `annotator/` - folder containing raw results of [annotater](https://github.com/pcantalupo/annotater)
@@ -93,11 +96,17 @@ The `report_ViralRefSeq.tsv` file should show the following: number of alignment
 The longest contig annotated by the BLAST pipeline as BKV should be ~2100bp (see `report_BLAST.tsv`).
 
 
-# Troubleshooting
+# Preprocessing
 
-## `Use of uninitialized value $fhmappings in unlink ... prinseq-lite.pl`
+Step 3 pipes `cutadapt` straight into `fastp`. Both run multithreaded on `--cpus` cores, so the step no longer splits the reads into one chunk per core and concatenates the pieces back together; on a 185 GB FASTQ that concatenation alone took over six hours.
 
-Harmless warning from a bug in PRINSEQ-lite 0.20.4. It appears when a preprocessing chunk has zero reads that pass the prinseq filters. No reads are lost and the run continues; `preprocessing.sh` writes an empty chunk file in that case.
+`cutadapt` keeps the adapter trimming it always did, with the same 13 adapters and the same `-n 15 -O 5`, so `--adapteroptions` and `--adapterfile` still take cutadapt syntax. fastp replaces PRINSEQ-lite for quality and length filtering. fastp cannot anchor an adapter to the start of a read, which is what cutadapt's `-g` does, so adapter removal stays with cutadapt.
+
+The filter values are unchanged: average quality 15 (`-e`), quality trimming from both ends at 15 (`-5 -3 --cut_mean_quality`), minimum length 30 (`-l`), and `--trim_left`/`--trim_right` (`-f`/`-t`). Quality trimming also passes `-W 1`, which removes one base at a time like PRINSEQ's `-trim_qual_window 1`; at fastp's default window of 4 the window mean lets one bad base take three good ones, which pushed a fifth of a low-quality run below the length cutoff. Three things do differ from the PRINSEQ behavior:
+
++ **Low complexity.** PRINSEQ used `-lc_method entropy -lc_threshold 60`, the Shannon entropy of trinucleotide counts in a sliding window. fastp's `-y` filter, at its default threshold of 30, instead requires 30% of bases to differ from the next base. It does not remove short tandem repeats such as `ATATAT`, which the entropy filter did. Contigs are still entropy-filtered later by `entropy.pl -m 65`.
++ **N bases.** PRINSEQ used `-ns_max_p 5`, a maximum of 5% N bases. fastp's `-n 5` is a maximum count of 5 N bases, so for short reads it is slightly more permissive.
++ **Per-base quality.** fastp always applies `-q 15 -u 40`, discarding a read when over 40% of its bases fall below Q15. PRINSEQ had no equivalent filter.
 
 
 # Docker
