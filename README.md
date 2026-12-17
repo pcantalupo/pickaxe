@@ -34,6 +34,7 @@ This README.md and for more details run `pickaxe.pl -h`
   | `--stats` | nothing; it reads each sample's `pickaxe.job.<ID>.out` |
 
   `--collate virus`/`both` and `--extendcontigs` stop with an error if `samtools` or `blastn` is missing.
++ `bin/pickaxe_status.sh -a SAMPLEFILE` summarizes the progress of a batch: the last finished step, the `Pipeline ended` messages and how many samples have each output file. Run it from the folder where `pickaxe.pl` was run. Without `-a` it reads samples piped to it (`head -n 20 aids.txt | pickaxe_status.sh`), else `aid.txt`.
 
 # Test Dataset
 
