@@ -138,7 +138,7 @@ if [[ ! -e "$STEP_OKFILE" ]]; then
     elif [[ $AIDTYPE = srr ]]; then
         echo "Downloading SRR fastq with fasterq-dump"
         module load sra-tools/3.2.1
-        fasterq-dump --split-3 "$AID"
+        fasterq-dump --split-3 -t "${SLURM_SCRATCH:-.}" "$AID"
     elif [[ $AIDTYPE = fastq ]]; then
         echo "Doing nothing for this step since input is Fastq"
     else
