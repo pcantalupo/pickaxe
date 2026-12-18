@@ -56,13 +56,13 @@ printf '%s\n' '# comment' zeta_ SRR9 '' SRR5 SRR7 b.bam alpha > aid.txt
 touch empty.txt
 
 tr '|' '\t' > expected.tsv <<'EOF'
-aid|last_step|pipeline_ended|job_output|flagstat|subx|unmapped.fq.gz|kv.vrs.hg19.bam|raw_contigs|relative_abundance|annotater_version|annotater_BE_report|annotater_config
-zeta_|done|all steps finished|TRUE|FALSE|ucsc_genes_hg38; hepb|TRUE|TRUE|TRUE|TRUE|TRUE|TRUE|-exec blastn -db nt; -exec diamond -d nr
-SRR9|11_filter_low_entropy_contigs|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|TRUE|FALSE|NA
-SRR5|3_preprocess_fastq; ERROR: Step 4 failed with error code 1|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|FALSE|NA
-SRR7|ERROR: Step 0 failed with error code 1; slurmstepd: error: Detected 1 oom_kill event in StepId=1.batch.|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|FALSE|NA
-b.bam|2_samtools_stats|NA|TRUE|TRUE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|FALSE|NA
-alpha|TBD|NA|FALSE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|FALSE|NA
+aid|last_step|pipeline_ended|job_output|flagstat|subx|unmapped.fq.gz|kv.vrs.hg19.bam|raw_contigs|relative_abundance|annotater_version|annotater_config|annotater_BE_report
+zeta_|done|all steps finished|TRUE|FALSE|ucsc_genes_hg38; hepb|TRUE|TRUE|TRUE|TRUE|TRUE|-exec blastn -db nt; -exec diamond -d nr|TRUE
+SRR9|11_filter_low_entropy_contigs|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|TRUE|NA|FALSE
+SRR5|3_preprocess_fastq; ERROR: Step 4 failed with error code 1|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE
+SRR7|ERROR: Step 0 failed with error code 1; slurmstepd: error: Detected 1 oom_kill event in StepId=1.batch.|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE
+b.bam|2_samtools_stats|NA|TRUE|TRUE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE
+alpha|TBD|NA|FALSE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE
 EOF
 
 #### Runs ####
