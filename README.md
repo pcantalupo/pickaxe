@@ -35,6 +35,7 @@ This README.md and for more details run `pickaxe.pl -h`
 
   `--collate virus`/`both` and `--extendcontigs` stop with an error if `samtools` or `blastn` is missing.
 + `bin/pickaxe_status.sh -a SAMPLEFILE` summarizes the progress of a batch: the last finished step, the `Pipeline ended` messages and how many samples have each output file. Run it from the folder where `pickaxe.pl` was run. Without `-a` it reads samples piped to it (`head -n 20 aids.txt | pickaxe_status.sh`), else `aid.txt`.
++ `bin/pickaxe_status.R --aidfile SAMPLEFILE` summarizes the progress of a batch in a table with one row per sample, in the same order as the input: the last finished step with any error message from a failed job (`TBD` means no step has finished and there is no error), the `Pipeline ended` message, the subtraction databases (`subx`), whether each output file exists and the annotater searches. It writes `pickaxe_status.tsv` and `pickaxe_status.xlsx` (change with `--outfile`). `--verbose` adds a `flagstat` column, which applies only to BAM input. Run it from the folder where `pickaxe.pl` was run. Without `--aidfile` it reads samples piped to it (`head -n 20 aids.txt | pickaxe_status.R`), else `aid.txt`. It needs the R packages `pacman`, `optparse`, `tidyverse`, `devtools` and [nvutils](https://github.com/pcantalupo/nvutils).
 
 # Test Dataset
 
