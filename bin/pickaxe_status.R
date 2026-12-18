@@ -103,6 +103,21 @@ annotater_config = map_chr(dirs, \(d) {
   str_c(grep("^-exec", unlist(map(conf, readLines, warn = FALSE)), value = TRUE), collapse = "; ")
 })
 
+# Slurm job that wrote the job output; NA before the job starts and for samples run with --shell
+jobid = map_chr(logs, \(x) {
+  ids = str_extract(grep("^SLURM_JOBID: [0-9]+", x, value = TRUE, useBytes = TRUE), "[0-9]+")
+  last(ids, default = NA_character_)
+})
+
+# Slurm accounting of those jobs; no rows on a machine without Slurm
+sacct = character(0)
+if (Sys.which("sacct") != "" && any(!is.na(jobid))) {
+  sacct = system2("sacct", c("-X", "-P", "-n", "-j", str_c(unique(na.omit(jobid)), collapse = ","),
+                             "--format=JobID,State,Timelimit,Elapsed,AllocCPUS,ReqMem,NodeList"), stdout = TRUE)
+}
+slurm = tibble(line = sacct) %>%
+  separate_wider_delim(line, delim = "|", names = c("jobid", "state", "time_limit", "time", "cpus", "req_mem", "node"))
+
 status = tibble(
   aid = aids,
   last_step = last_step,
@@ -117,8 +132,10 @@ status = tibble(
   # the annotater writes to a folder spelled 'annotator'; the BE report is written last
   annotater_version = file.exists(file.path(dirs, "annotator/version.txt")),
   annotater_config = na_if(annotater_config, ""),
-  annotater_BE_report = file.exists(file.path(dirs, "annotator/ann.wTax.BE.report.txt"))
-)
+  annotater_BE_report = file.exists(file.path(dirs, "annotator/ann.wTax.BE.report.txt")),
+  jobid = jobid
+) %>%
+  left_join(slurm, by = "jobid")
 stopifnot(identical(status$aid, aids))
 if (!opts$verbose) {
   status = select(status, -flagstat)

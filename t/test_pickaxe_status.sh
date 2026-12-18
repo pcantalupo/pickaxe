@@ -19,6 +19,7 @@ touch zeta_.pickaxe/{unmapped.fq.gz,kv.vrs.hg19.bam,assembly.RM.fa,assembly.ra.t
 touch zeta_.pickaxe/annotator/{ann.wTax.BE.report.txt,version.txt}
 printf '%s\n' '-exec blastn -db nt' '-exec diamond -d nr' > zeta_.pickaxe/annotator/annotater.config
 {
+    printf 'SLURM_JOBID: 103\n'
     printf 'Bowtie2 index version information (index, numseqs, date, filesize)\n'
     printf '/refs/ucsc_genes_hg38\t104178\t10/29/2014\t86244807\n'
     printf '/refs/hepb\t10\t07/16/2022\t4096\n'
@@ -30,7 +31,7 @@ printf '%s\n' '-exec blastn -db nt' '-exec diamond -d nr' > zeta_.pickaxe/annota
 # harmless 'error' text must be ignored
 mkdir -p SRR9/okfiles SRR9/annotator
 touch SRR9/okfiles/{1_extract_unmapped_reads,9_repeat_sorter,11_filter_low_entropy_contigs}.OK SRR9/annotator/version.txt
-printf '%s\n' 'No. of allowed errors:' \
+printf '%s\n' 'SLURM_JOBID: 101' 'No. of allowed errors:' \
     'Opening the input file... Error: Error detecting input file format. Input file seems to be empty.' \
     > SRR9/pickaxe.job.SRR9.out
 
@@ -41,7 +42,7 @@ echo 'ERROR: Step 4 failed with error code 1' > SRR5/pickaxe.job.SRR5.out
 
 # SRR7: ran out of memory before any step finished
 mkdir -p SRR7/okfiles
-printf '%s\n' 'ERROR: Step 0 failed with error code 1' \
+printf '%s\n' 'SLURM_JOBID: 102' 'ERROR: Step 0 failed with error code 1' \
     'slurmstepd: error: Detected 1 oom_kill event in StepId=1.batch.' > SRR7/pickaxe.job.SRR7.out
 
 # b.bam: BAM sample
@@ -56,14 +57,26 @@ printf '%s\n' '# comment' zeta_ SRR9 '' SRR5 SRR7 b.bam alpha > aid.txt
 touch empty.txt
 
 tr '|' '\t' > expected.tsv <<'EOF'
-aid|last_step|pipeline_ended|job_output|flagstat|subx|unmapped.fq.gz|kv.vrs.hg19.bam|raw_contigs|relative_abundance|annotater_version|annotater_config|annotater_BE_report
-zeta_|done|all steps finished|TRUE|FALSE|ucsc_genes_hg38; hepb|TRUE|TRUE|TRUE|TRUE|TRUE|-exec blastn -db nt; -exec diamond -d nr|TRUE
-SRR9|11_filter_low_entropy_contigs|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|TRUE|NA|FALSE
-SRR5|3_preprocess_fastq; ERROR: Step 4 failed with error code 1|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE
-SRR7|ERROR: Step 0 failed with error code 1; slurmstepd: error: Detected 1 oom_kill event in StepId=1.batch.|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE
-b.bam|2_samtools_stats|NA|TRUE|TRUE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE
-alpha|TBD|NA|FALSE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE
+aid|last_step|pipeline_ended|job_output|flagstat|subx|unmapped.fq.gz|kv.vrs.hg19.bam|raw_contigs|relative_abundance|annotater_version|annotater_config|annotater_BE_report|jobid|state|time_limit|time|cpus|req_mem|node
+zeta_|done|all steps finished|TRUE|FALSE|ucsc_genes_hg38; hepb|TRUE|TRUE|TRUE|TRUE|TRUE|-exec blastn -db nt; -exec diamond -d nr|TRUE|103|COMPLETED|2-00:00:00|21:04:33|12|96000M|n3
+SRR9|11_filter_low_entropy_contigs|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|TRUE|NA|FALSE|101|RUNNING|2-00:00:00|05:00:00|12|96000M|n1
+SRR5|3_preprocess_fastq; ERROR: Step 4 failed with error code 1|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE|NA|NA|NA|NA|NA|NA|NA
+SRR7|ERROR: Step 0 failed with error code 1; slurmstepd: error: Detected 1 oom_kill event in StepId=1.batch.|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE|102|OUT_OF_MEMORY|2-00:00:00|02:39:25|12|96000M|n2
+b.bam|2_samtools_stats|NA|TRUE|TRUE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE|NA|NA|NA|NA|NA|NA|NA
+alpha|TBD|NA|FALSE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE|NA|NA|NA|NA|NA|NA|NA
 EOF
+
+# fake sacct: answers only for the three job IDs in the job output, in another order than the samples
+mkdir bin
+cat > bin/sacct <<'EOF'
+#!/bin/bash
+[[ " $* " == *" -j 103,101,102 "* ]] || { echo "unexpected sacct arguments: $*" >&2; exit 1; }
+echo '101|RUNNING|2-00:00:00|05:00:00|12|96000M|n1'
+echo '102|OUT_OF_MEMORY|2-00:00:00|02:39:25|12|96000M|n2'
+echo '103|COMPLETED|2-00:00:00|21:04:33|12|96000M|n3'
+EOF
+chmod 755 bin/sacct
+export PATH=$tmp/bin:$PATH
 
 #### Runs ####
 
