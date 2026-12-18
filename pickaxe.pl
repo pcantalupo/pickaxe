@@ -182,7 +182,8 @@ Options:
   --constraint FEATURE
                Slurm node feature, written to the job file as
                #SBATCH --constraint (default amd). Use --constraint ''
-               to submit without one
+               to submit without one. With amd, #SBATCH --prefer=turin is
+               also written if the cluster accepts it
   --assembler ASSEMBLER
                Supported assemblers are clc_assembler and megahit (default:
                megahit)

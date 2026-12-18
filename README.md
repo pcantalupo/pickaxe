@@ -11,7 +11,7 @@ This README.md and for more details run `pickaxe.pl -h`
 + Install [annotater](https://github.com/pcantalupo/annotater) and test that it is working.
 + Add the `pickaxe` folder to PATH and `pickaxe/lib` to PERL5LIB.
 + Set `BOWTIE2_INDEXES`, and unless you use `--remotetax`, also `TAXASQL`, `NAMESDMP` and `NODESDMP`, in the shell that runs `pickaxe.pl`. `sbatch` passes that shell's environment into the job. At startup the job checks these variables, checks that the PICKAXE, annotater and RepeatMasker scripts are on PATH, and checks that each Perl script compiles; if any check fails it exits with `ERROR: preflight: ...`.
-+ `pickaxe.pl` writes `#SBATCH --constraint=amd` into each job file by default. Before submitting, it asks `sbatch --test-only` whether the cluster accepts the constraint and stops with an error if not. Use `--constraint FEATURE` for another Slurm node feature, or `--constraint ''` for none. A `SBATCH_CONSTRAINT` environment variable overrides the `#SBATCH` line.
++ `pickaxe.pl` writes `#SBATCH --constraint=amd` into each job file by default. Before submitting, it asks `sbatch --test-only` whether the cluster accepts the constraint and stops with an error if not. Use `--constraint FEATURE` for another Slurm node feature, or `--constraint ''` for none. A `SBATCH_CONSTRAINT` environment variable overrides the `#SBATCH` line. With the `amd` constraint, it also writes `#SBATCH --prefer=turin`, so Slurm tries `turin` nodes first and then any `amd` node. The line is left out if `sbatch --test-only` rejects it (for example, the cluster has no `turin` feature) or if `SBATCH_CONSTRAINT` is set.
 + Install the following software. The listed version may not be absolutely required.  Other versions were not tested
   + samtools 1.14
   + bowtie2 2.5.4
@@ -103,7 +103,7 @@ The longest contig annotated by the BLAST pipeline as BKV should be ~2100bp (see
 
 Step 3 pipes `cutadapt` straight into `fastp`. Both run multithreaded on `--cpus` cores, so the step no longer splits the reads into one chunk per core and concatenates the pieces back together; on a 185 GB FASTQ that concatenation alone took over six hours.
 
-`cutadapt` keeps the adapter trimming it always did, with the same 13 adapters and the same `-n 15 -O 5`, so `--adapteroptions` and `--adapterfile` still take cutadapt syntax. fastp replaces PRINSEQ-lite for quality and length filtering. fastp cannot anchor an adapter to the start of a read, which is what cutadapt's `-g` does, so adapter removal stays with cutadapt.
+`cutadapt` keeps the adapter trimming it always did, with the same 13 adapters and the same `-n 15 -O 5`, so the file given to `--adapterfile` still uses cutadapt syntax. fastp replaces PRINSEQ-lite for quality and length filtering. fastp cannot anchor an adapter to the start of a read, which is what cutadapt's `-g` does, so adapter removal stays with cutadapt.
 
 The filter values are unchanged: average quality 15 (`-e`), quality trimming from both ends at 15 (`-5 -3 --cut_mean_quality`), minimum length 30 (`-l`), and `--trim_left`/`--trim_right` (`-f`/`-t`). Quality trimming also passes `-W 1`, which removes one base at a time like PRINSEQ's `-trim_qual_window 1`; at fastp's default window of 4 the window mean lets one bad base take three good ones, which pushed a fifth of a low-quality run below the length cutoff. Three things do differ from the PRINSEQ behavior:
 

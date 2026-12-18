@@ -173,6 +173,11 @@ sub new {
     if ($?) {
       croak "Error: sbatch rejected --constraint '$c'. Use --constraint FEATURE for a node feature on this cluster, or --constraint '' for none.\nsbatch said: $out";
     }
+    # Try turin nodes first, then any amd node. Skipped with SBATCH_CONSTRAINT because --prefer would override it
+    if ($c eq 'amd' && !$ENV{SBATCH_CONSTRAINT}) {
+      `sbatch --test-only --constraint=amd --prefer=turin --wrap=true 2>&1`;
+      $self->{params}{prefer} = 'turin' if ($? == 0);   # rejected when the cluster has no turin feature
+    }
   }
 
   # adapter file
@@ -571,6 +576,8 @@ sub runjobs {
         s/__CPUS__/$self->{params}{cpus}/;
         next if (/__CONSTRAINT__/ && $self->{params}{constraint} eq '');  # --constraint '': drop the #SBATCH line
         s/__CONSTRAINT__/$self->{params}{constraint}/;
+        next if (/__PREFER__/ && !$self->{params}{prefer});  # no preference: drop the #SBATCH line
+        s/__PREFER__/$self->{params}{prefer}/;
         s/__MEM__/$self->{params}{cpus}*16/e;
         s/__OUTPUTFILE__/$joboutputfile/;
         s/__NAME__/$jobname/;
