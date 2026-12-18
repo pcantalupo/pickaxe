@@ -98,7 +98,7 @@ subx = map_chr(logs, \(x) {
 })
 
 # searches in the annotater config
-annotater_searches = map_chr(dirs, \(d) {
+annotater_config = map_chr(dirs, \(d) {
   conf = list.files(file.path(d, "annotator"), pattern = "conf", full.names = TRUE)
   str_c(grep("^-exec", unlist(map(conf, readLines, warn = FALSE)), value = TRUE), collapse = "; ")
 })
@@ -116,7 +116,7 @@ status = tibble(
   relative_abundance = file.exists(file.path(dirs, "assembly.ra.tsv")),
   annotator_BE_report = file.exists(file.path(dirs, "annotator/ann.wTax.BE.report.txt")),
   version.txt = file.exists(file.path(dirs, "annotator/version.txt")),
-  annotater_searches = na_if(annotater_searches, "")
+  annotater_config = na_if(annotater_config, "")
 )
 stopifnot(identical(status$aid, aids))
 if (!opts$verbose) {

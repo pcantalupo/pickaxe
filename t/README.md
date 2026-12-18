@@ -1,5 +1,11 @@
 # Testing Pickaxe
 
+## Test of pickaxe_status.R
+
+`t/test_pickaxe_status.sh` runs `bin/pickaxe_status.R` on fake sample folders and compares the table with the expected one. It runs on any machine that has the R packages the script uses; it needs no databases and does not run the pipeline. It prints `PASS`, or one `FAIL: ...` line per failed check, the folder with the test files and logs, and exits 1.
+
+The job output in the fake samples is modeled on real messages. If you change the messages in `pickaxe.job`, update this test and `pickaxe_status.R` too.
+
 ## Fast test on HTC
 
 `t/fasttest.sh` runs every pipeline step (preprocessing, two-index subtraction, virus mapping, megahit assembly, RepeatMasker, filters, annotater BLAST with local taxonomy) on the 10k-read sample in under a minute. It uses small references on `/vast/uchandran/pgc92/refs` (fast storage) instead of the full set on `/ix/jpipas`; each subfolder there has a README describing how it was built.
