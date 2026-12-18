@@ -26,9 +26,10 @@ printf '%s\n' '-exec blastn -db nt' '-exec diamond -d nr' > zeta_.pickaxe/annota
     printf 'Pipeline ended with message: all steps finished\n'
 } > zeta_.pickaxe/pickaxe.job.zeta_.out
 
-# SRR9: running. Step 10 must rank above step 9, and harmless 'error' text must be ignored
-mkdir -p SRR9/okfiles
-touch SRR9/okfiles/{1_extract_unmapped_reads,9_repeat_sorter,10_filter_short_contigs}.OK
+# SRR9: running the annotater, so version.txt exists but not the BE report. Step 11 must rank above step 9, and
+# harmless 'error' text must be ignored
+mkdir -p SRR9/okfiles SRR9/annotator
+touch SRR9/okfiles/{1_extract_unmapped_reads,9_repeat_sorter,11_filter_low_entropy_contigs}.OK SRR9/annotator/version.txt
 printf '%s\n' 'No. of allowed errors:' \
     'Opening the input file... Error: Error detecting input file format. Input file seems to be empty.' \
     > SRR9/pickaxe.job.SRR9.out
@@ -55,9 +56,9 @@ printf '%s\n' '# comment' zeta_ SRR9 '' SRR5 SRR7 b.bam alpha > aid.txt
 touch empty.txt
 
 tr '|' '\t' > expected.tsv <<'EOF'
-aid|last_step|pipeline_ended|job_output|flagstat|subx|unmapped.fq.gz|kv.vrs.hg19.bam|raw_contigs|relative_abundance|annotator_BE_report|version.txt|annotater_config
+aid|last_step|pipeline_ended|job_output|flagstat|subx|unmapped.fq.gz|kv.vrs.hg19.bam|raw_contigs|relative_abundance|annotater_version|annotater_BE_report|annotater_config
 zeta_|done|all steps finished|TRUE|FALSE|ucsc_genes_hg38; hepb|TRUE|TRUE|TRUE|TRUE|TRUE|TRUE|-exec blastn -db nt; -exec diamond -d nr
-SRR9|10_filter_short_contigs|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|FALSE|NA
+SRR9|11_filter_low_entropy_contigs|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|TRUE|FALSE|NA
 SRR5|3_preprocess_fastq; ERROR: Step 4 failed with error code 1|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|FALSE|NA
 SRR7|ERROR: Step 0 failed with error code 1; slurmstepd: error: Detected 1 oom_kill event in StepId=1.batch.|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|FALSE|NA
 b.bam|2_samtools_stats|NA|TRUE|TRUE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|FALSE|NA

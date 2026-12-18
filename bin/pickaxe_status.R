@@ -114,8 +114,9 @@ status = tibble(
   kv.vrs.hg19.bam = file.exists(file.path(dirs, "kv.vrs.hg19.bam")),
   raw_contigs = file.exists(file.path(dirs, "assembly.RM.fa")),
   relative_abundance = file.exists(file.path(dirs, "assembly.ra.tsv")),
-  annotator_BE_report = file.exists(file.path(dirs, "annotator/ann.wTax.BE.report.txt")),
-  version.txt = file.exists(file.path(dirs, "annotator/version.txt")),
+  # the annotater writes to a folder spelled 'annotator'; version.txt is there before the BE report
+  annotater_version = file.exists(file.path(dirs, "annotator/version.txt")),
+  annotater_BE_report = file.exists(file.path(dirs, "annotator/ann.wTax.BE.report.txt")),
   annotater_config = na_if(annotater_config, "")
 )
 stopifnot(identical(status$aid, aids))
