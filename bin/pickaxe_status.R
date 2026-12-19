@@ -69,7 +69,7 @@ logs = map(logfiles, \(f) {
 })
 
 # last finished step: done, <N>_<step> or TBD (no step finished and no error)
-# When the job failed, its error messages follow the step or replace TBD. The patterns are the failure messages of
+# When the job failed, its error message follows the step or replaces TBD. The patterns are the failure messages of
 # pickaxe.job and Slurm (out of memory, time limit, cancelled). Do not match any 'error': cutadapt's tables contain
 # the word, and diamond prints 'Error: ... Input file seems to be empty' in samples that finish normally.
 last_step = map2_chr(dirs, logs, \(d, x) {
@@ -77,6 +77,8 @@ last_step = map2_chr(dirs, logs, \(d, x) {
   step = steps[which.max(as.integer(str_extract(steps, "^[0-9]+")))]
   errors = grep("^ERROR: |^slurmstepd: error: |xiting( now\\.)?$|^Supported assemblers not found", x,
                 value = TRUE, useBytes = TRUE)
+  # show one message: the 'ERROR: ' line of pickaxe.job if there is one, else the first other message
+  errors = head(c(grep("^ERROR: ", errors, value = TRUE, useBytes = TRUE), errors), 1)
   if (file.exists(file.path(d, "pickaxe.OK"))) {
     "done"
   } else if (length(c(step, errors)) == 0) {

@@ -46,15 +46,17 @@ mkdir -p SRR5/okfiles
 touch SRR5/okfiles/3_preprocess_fastq.OK
 echo 'ERROR: Step 4 failed with error code 1' > SRR5/pickaxe.job.SRR5.out
 
-# SRR7: ran out of memory before any step finished
+# SRR7: ran out of memory before any step finished. Only the 'ERROR: ' line is shown, not the Slurm message
 mkdir -p SRR7/okfiles
 printf '%s\n' 'SLURM_JOBID: 102' 'ERROR: Step 0 failed with error code 1' \
     'slurmstepd: error: Detected 1 oom_kill event in StepId=1.batch.' > SRR7/pickaxe.job.SRR7.out
 
-# b.bam: BAM sample
+# b.bam: BAM sample that hit the time limit, so the Slurm message is the only error
 mkdir -p b.bam.pickaxe/okfiles
 touch b.bam.pickaxe/okfiles/2_samtools_stats.OK
-echo '100 + 0 in total (QC-passed reads + QC-failed reads)' > b.bam.pickaxe/pickaxe.job.b.bam.out
+printf '%s\n' '100 + 0 in total (QC-passed reads + QC-failed reads)' \
+    'slurmstepd: error: *** JOB 1 ON n1 CANCELLED AT 2026-12-17T11:03:35 DUE TO TIME LIMIT ***' \
+    > b.bam.pickaxe/pickaxe.job.b.bam.out
 
 # alpha: never started, so it has no folder
 
@@ -67,8 +69,8 @@ aid|last_step|pipeline_ended|job_output|flagstat|subx|unmapped.fq.gz|kv.vrs.hg19
 zeta_|done|all steps finished|TRUE|FALSE|ucsc_genes_hg38; hepb|TRUE|TRUE|TRUE|TRUE|TRUE|-exec blastn -db nt; -exec diamond -d nr|TRUE|103|COMPLETED|2-00:00:00|21:04:33|12|96000M|n3
 SRR9|11_filter_low_entropy_contigs|NA|TRUE|FALSE|human_v1|FALSE|FALSE|FALSE|FALSE|TRUE|human_nt_nr_virus|FALSE|101|RUNNING|2-00:00:00|05:00:00|12|96000M|n1
 SRR5|3_preprocess_fastq; ERROR: Step 4 failed with error code 1|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE|NA|NA|NA|NA|NA|NA|NA
-SRR7|ERROR: Step 0 failed with error code 1; slurmstepd: error: Detected 1 oom_kill event in StepId=1.batch.|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE|102|OUT_OF_MEMORY|2-00:00:00|02:39:25|12|96000M|n2
-b.bam|2_samtools_stats|NA|TRUE|TRUE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE|NA|NA|NA|NA|NA|NA|NA
+SRR7|ERROR: Step 0 failed with error code 1|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE|102|OUT_OF_MEMORY|2-00:00:00|02:39:25|12|96000M|n2
+b.bam|2_samtools_stats; slurmstepd: error: *** JOB 1 ON n1 CANCELLED AT 2026-12-17T11:03:35 DUE TO TIME LIMIT ***|NA|TRUE|TRUE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE|NA|NA|NA|NA|NA|NA|NA
 alpha|TBD|NA|FALSE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE|NA|NA|NA|NA|NA|NA|NA
 EOF
 
