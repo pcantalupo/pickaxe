@@ -12,7 +12,7 @@ fail=0
 
 #### Fake samples ####
 
-# zeta_: FASTQ sample that finished
+# zeta_: FASTQ sample that finished. Its subx and annotater_config have no label, so the full text is shown
 mkdir -p zeta_.pickaxe/okfiles zeta_.pickaxe/annotator
 touch zeta_.pickaxe/okfiles/{0_downloading_data,12_annotater}.OK zeta_.pickaxe/pickaxe.OK
 touch zeta_.pickaxe/{unmapped.fq.gz,kv.vrs.hg19.bam,assembly.RM.fa,assembly.ra.tsv}
@@ -34,6 +34,12 @@ touch SRR9/okfiles/{1_extract_unmapped_reads,9_repeat_sorter,11_filter_low_entro
 printf '%s\n' 'SLURM_JOBID: 101' 'No. of allowed errors:' \
     'Opening the input file... Error: Error detecting input file format. Input file seems to be empty.' \
     > SRR9/pickaxe.job.SRR9.out
+# the values behind the labels human_v1 and human_nt_nr_virus in assets/status_labels.tsv
+printf '/refs/%s\t100\t07/16/2022\t4096\n' refseq.human.rna ucsc_genes_hg38 NT_rRNA Homo_sapiens.GRCh37.74.ncrna \
+    GCF_000001405.39_top_level >> SRR9/pickaxe.job.SRR9.out
+printf '%s\n' '-exec blastn -db GCF_000001405.39_top_level -qc 50 -pid 80 -lcase_masking -max_target_seqs 2' \
+    '-exec blastn -db nt -qc 50 -pid 80' '-exec diamond -type blastx -d /ix/jpipas/pgc92/refs/blast/nr' \
+    '-exec tblastx -db ref_viruses_rep_genomes' > SRR9/annotator/annotater.config
 
 # SRR5: failed midway
 mkdir -p SRR5/okfiles
@@ -59,7 +65,7 @@ touch empty.txt
 tr '|' '\t' > expected.tsv <<'EOF'
 aid|last_step|pipeline_ended|job_output|flagstat|subx|unmapped.fq.gz|kv.vrs.hg19.bam|raw_contigs|relative_abundance|annotater_version|annotater_config|annotater_BE_report|jobid|state|time_limit|time|cpus|req_mem|node
 zeta_|done|all steps finished|TRUE|FALSE|ucsc_genes_hg38; hepb|TRUE|TRUE|TRUE|TRUE|TRUE|-exec blastn -db nt; -exec diamond -d nr|TRUE|103|COMPLETED|2-00:00:00|21:04:33|12|96000M|n3
-SRR9|11_filter_low_entropy_contigs|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|TRUE|NA|FALSE|101|RUNNING|2-00:00:00|05:00:00|12|96000M|n1
+SRR9|11_filter_low_entropy_contigs|NA|TRUE|FALSE|human_v1|FALSE|FALSE|FALSE|FALSE|TRUE|human_nt_nr_virus|FALSE|101|RUNNING|2-00:00:00|05:00:00|12|96000M|n1
 SRR5|3_preprocess_fastq; ERROR: Step 4 failed with error code 1|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE|NA|NA|NA|NA|NA|NA|NA
 SRR7|ERROR: Step 0 failed with error code 1; slurmstepd: error: Detected 1 oom_kill event in StepId=1.batch.|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE|102|OUT_OF_MEMORY|2-00:00:00|02:39:25|12|96000M|n2
 b.bam|2_samtools_stats|NA|TRUE|TRUE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE|NA|NA|NA|NA|NA|NA|NA
@@ -84,6 +90,7 @@ export PATH=$tmp/bin:$PATH
 "$script" --aidfile aid.txt --outfile verbose.tsv --verbose > verbose.log 2>&1 || { echo "FAIL: --verbose run exited with an error"; fail=1; }
 diff expected.tsv verbose.tsv || { echo "FAIL: verbose.tsv differs from expected.tsv"; fail=1; }
 [[ -s verbose.xlsx ]] || { echo "FAIL: verbose.xlsx was not written"; fail=1; }
+unzip -p verbose.xlsx xl/workbook.xml | grep -q 'name="labels"' || { echo "FAIL: verbose.xlsx has no labels sheet"; fail=1; }
 
 # 2. piped samples, no --verbose: the same table without flagstat (column 5)
 cut -f 1-4,6- expected.tsv > expected.piped.tsv
@@ -97,6 +104,10 @@ grep -q 'file not found: missing.txt' missing.log || { echo "FAIL: wrong message
 # 4. empty sample file: an error
 "$script" --aidfile empty.txt --outfile empty.tsv > empty.log 2>&1 && { echo "FAIL: no error for an empty sample file"; fail=1; }
 grep -q 'no samples found in empty.txt' empty.log || { echo "FAIL: wrong message for an empty sample file"; fail=1; }
+
+# 5. only a sample that never started, so no label is used: still works
+echo alpha | "$script" --outfile nolabel.tsv > nolabel.log 2>&1 || { echo "FAIL: run without labels exited with an error"; fail=1; }
+[[ -s nolabel.xlsx ]] || { echo "FAIL: nolabel.xlsx was not written"; fail=1; }
 
 if [[ $fail == 1 ]]; then
     echo "Test files and logs: $tmp"

@@ -1,0 +1,3 @@
+column	label	value
+subx	human_v1	refseq.human.rna; ucsc_genes_hg38; NT_rRNA; Homo_sapiens.GRCh37.74.ncrna; GCF_000001405.39_top_level
+annotater_config	human_nt_nr_virus	-exec blastn -db GCF_000001405.39_top_level -qc 50 -pid 80 -lcase_masking -max_target_seqs 2; -exec blastn -db nt -qc 50 -pid 80; -exec diamond -type blastx -d /ix/jpipas/pgc92/refs/blast/nr; -exec tblastx -db ref_viruses_rep_genomes

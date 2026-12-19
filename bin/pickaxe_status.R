@@ -2,6 +2,7 @@
 
 # Summarize the progress of a batch of pickaxe samples. Run it from the folder where pickaxe.pl was run.
 # Writes a TSV and an XLSX with one row per sample, in the same order as the input samples.
+# Long subx and annotater_config values are shown as labels, which assets/status_labels.tsv defines.
 #
 # Usage: pickaxe_status.R [--aidfile SAMPLEFILE] [--outfile OUTFILE] [--verbose]
 #        head -n 20 aids.txt | pickaxe_status.R
@@ -103,6 +104,16 @@ annotater_config = map_chr(dirs, \(d) {
   str_c(grep("^-exec", unlist(map(conf, readLines, warn = FALSE)), value = TRUE), collapse = "; ")
 })
 
+# replace long subx and annotater_config values with their label; a value that is not in the labels file stays as is
+script = str_remove(str_subset(commandArgs(), "^--file="), "^--file=")
+labels = read_tsv(file.path(dirname(normalizePath(script)), "../assets/status_labels.tsv"), col_types = "ccc")
+subx_labels = filter(labels, column == "subx")
+subx = coalesce(subx_labels$label[match(subx, subx_labels$value)], subx)
+config_labels = filter(labels, column == "annotater_config")
+annotater_config = coalesce(config_labels$label[match(annotater_config, config_labels$value)], annotater_config)
+used_labels = bind_rows(filter(subx_labels, label %in% subx), filter(config_labels, label %in% annotater_config)) %>%
+  mutate(value = str_replace_all(value, "; ", "\n"))
+
 # Slurm job that wrote the job output; NA before the job starts and for samples run with --shell
 jobid = map_chr(logs, \(x) {
   ids = str_extract(grep("^SLURM_JOBID: [0-9]+", x, value = TRUE, useBytes = TRUE), "[0-9]+")
@@ -143,7 +154,7 @@ if (!opts$verbose) {
 print(status, n = Inf, width = Inf)
 
 write_tsv(status, outfile)
-write_xlsx_pretty(status, paste0(tools::file_path_sans_ext(outfile), ".xlsx"))
+write_xlsx_pretty(list(status = status, labels = used_labels), paste0(tools::file_path_sans_ext(outfile), ".xlsx"))
 
 
 cat("\n\n")
