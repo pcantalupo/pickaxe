@@ -131,6 +131,11 @@ if [[ -e ${OK} ]]; then
     exit;
 fi
 
+# Until preprocessing has finished, the reads are only on scratch, which is gone after the job: start again
+if [[ $SCRATCHDIR != . && ! -e "${OKFILEDIR}3_preprocess_fastq.OK" ]]; then
+    rm -f "$OKFILEDIR"*.OK
+fi
+
 # Step - obtain BAM file or skip step if input is fastq or a local BAM file
 STEP_NUM=0
 STEP="downloading_data"
@@ -142,7 +147,7 @@ if [[ ! -e "$STEP_OKFILE" ]]; then
     elif [[ $AIDTYPE = srr ]]; then
         echo "Downloading SRR fastq with fasterq-dump"
         module load sra-tools/3.2.1
-        fasterq-dump --split-3 -t "$SCRATCHDIR" "$AID"
+        fasterq-dump --split-3 -t "$SCRATCHDIR" -O "$SCRATCHDIR" "$AID"
     elif [[ $AIDTYPE = fastq ]]; then
         echo "Doing nothing for this step since input is Fastq"
     else
@@ -159,17 +164,21 @@ STEP_NUM=$((STEP_NUM+1))
 STEP="extract_unmapped_reads"
 STEP_OKFILE="$OKFILEDIR""$STEP_NUM"_"$STEP".OK
 date_report "$STEP_NUM" "Getting unmapped reads"
-TEMP_OUT=temp.fastq
+TEMP_OUT="$SCRATCHDIR/temp.fastq"
 if [[ ! -e "$STEP_OKFILE" ]]; then
 if [[ $AIDTYPE = fastq || $AIDTYPE = srr ]]; then
     echo "Concatenating fastq files"
     # Treat the fastq seqs as the "unmapped_reads". Concatenate fastq files into $TEMP_OUT.
-    FQFILES=("$AID"*)
+    if [[ $AIDTYPE = srr ]]; then
+        FQFILES=("$SCRATCHDIR/$AID"*)
+    else
+        FQFILES=("$AID"*)   # links in the sample folder
+    fi
     SUFFIX="${FQFILES[0]##*.}"
     rm -f "$TEMP_OUT"   # a rerun would otherwise append a second copy
     if [[ ${#FQFILES[@]} -eq 1 && $SUFFIX != gz && $SUFFIX != bz2 ]]; then
         # one uncompressed file: link instead of copying it
-        ln -sf "${FQFILES[0]}" "$TEMP_OUT"
+        ln -sf "$(realpath "${FQFILES[0]}")" "$TEMP_OUT"
         echo "ln -s ${FQFILES[0]} $TEMP_OUT"
     else
     for f in "${FQFILES[@]}"; do
@@ -208,6 +217,11 @@ else
 fi
 status_report ${?} ${STEP_NUM}
 touch "$STEP_OKFILE"
+# If temp.fastq is a real file, it holds a copy of all reads, so delete the downloaded FASTQ files now.
+# If it is a symlink, it points to the download, which preprocessing still has to read.
+if [[ $AIDTYPE = srr && $SCRATCHDIR != . && ! -L "$TEMP_OUT" ]]; then
+    rm -f "$SCRATCHDIR/$AID"*.fastq
+fi
 
 # Step - samtools flagstat stats
 STEP_NUM=$((STEP_NUM+1))
@@ -233,7 +247,7 @@ STEP="preprocess_fastq"
 STEP_OKFILE="$OKFILEDIR""$STEP_NUM"_"$STEP".OK
 date_report ${STEP_NUM} "Preprocessing - cutadapt and fastp"
 TEMP_IN="$TEMP_OUT"  # temp.fastq
-TEMP_OUT="${TEMP_IN%.*}".preprocessed.fastq  # temp.preprocessed.fastq
+TEMP_OUT=temp.preprocessed.fastq.gz  # stays in the sample folder, so a rerun can start from it
 if [[ ! -e "$STEP_OKFILE" ]]; then
 # hardcoding defaults QUALITYCUTOFF = 15; LENGTHCUTOFF = 30; N limit 5; low complexity filter at fastp's default 30
 # cutadapt keeps the adapter trimming (-g anchors to the read start, which fastp cannot do); fastp replaces prinseq
@@ -264,6 +278,9 @@ else
 fi
 status_report ${?} ${STEP_NUM}
 rm -f "$TEMP_IN"
+if [[ $AIDTYPE = srr && $SCRATCHDIR != . ]]; then
+    rm -f "$SCRATCHDIR/$AID"*.fastq     # the single-file download that temp.fastq linked to
+fi
 touch "$STEP_OKFILE"
 
 # Step - SUBTRACTION
@@ -273,7 +290,7 @@ STEP_OKFILE="$OKFILEDIR""$STEP_NUM"_"$STEP".OK
 date_report ${STEP_NUM} "Subtraction pipeline"
 TEMP_IN="$TEMP_OUT"
 if [[ ! -e "$STEP_OKFILE" ]]; then
-subxpipeline.pl -f $TEMP_IN -t $THREADS -d __SUBTRACTION__ 
+subxpipeline.pl -f "$TEMP_IN" -t $THREADS -d --samdir "$SCRATCHDIR" __SUBTRACTION__
 status_report ${?} ${STEP_NUM}
 if [[ ! -s "$UNMAPPED_FQ" ]]; then
     exitOK "no unmapped reads after subtraction pipeline"

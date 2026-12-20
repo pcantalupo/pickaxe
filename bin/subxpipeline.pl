@@ -9,7 +9,7 @@ use File::Copy;
 my %o;
 my @keys = qw(prefix|p=s threads|t=i seqfile|f=s@ delete_orig_seq|d indxfile|i=s
               keep_unmapped|k keep_subx_sam|s subx|x=s@ rm_default_indx|r help|h
-              nosensitive|v nolocal|c
+              nosensitive|v nolocal|c samdir=s
               );
 GetOptions (\%o, @keys);
 
@@ -23,6 +23,9 @@ if ($o{help}) {
 
 if (! exists $o{subx} && $o{rm_default_indx}) {
   my $fastqfile = $o{seqfile}->[0];
+  if ($fastqfile =~ s/\.gz$//) {
+    system("gunzip -f $fastqfile.gz") == 0 or die "gunzip failed on $fastqfile.gz\n";
+  }
   my $totalL = `wc -l $fastqfile | cut -f 1 -d ' '`;
   my $fastqreads = $totalL/4;
   print "No Bowtie2 index supplied\n";

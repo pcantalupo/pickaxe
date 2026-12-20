@@ -99,6 +99,17 @@ The `report_ViralRefSeq.tsv` file should show the following: number of alignment
 The longest contig annotated by the BLAST pipeline as BKV should be ~2100bp (see `report_BLAST.tsv`).
 
 
+# Temporary files
+
+In a Slurm job, the largest temporary files go to `$SLURM_SCRATCH`, the node's own disk, when the cluster sets it: the FASTQ files downloaded from SRA, `temp.fastq` and the SAM files of the subtraction step. Slurm deletes that folder when the job ends, so the downloaded FASTQ files are not kept. The job output names the folder on its `Temporary files:` line. Without `$SLURM_SCRATCH` (for example with `--shell` on a workstation or in Docker), these files go to the sample folder and the downloaded FASTQ files are kept.
+
+The files needed to restart are always in the sample folder: the preprocessed reads (`temp.preprocessed.fastq.gz`) and the unmapped reads of each finished subtraction index. They are deleted when they are no longer needed. To restart a failed sample, run the same `pickaxe.pl` command again:
+
++ A job that failed before preprocessing finished starts from the beginning, including the download, if it used `$SLURM_SCRATCH`.
++ A job that failed during subtraction starts at the first unfinished index.
++ A job that failed later starts at the step that failed.
+
+
 # Preprocessing
 
 Step 3 pipes `cutadapt` straight into `fastp`. Both run multithreaded on `--cpus` cores, so the step no longer splits the reads into one chunk per core and concatenates the pieces back together; on a 185 GB FASTQ that concatenation alone took over six hours.

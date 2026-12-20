@@ -21,6 +21,7 @@ sub new {
 
   $self->{prefix} //= "unmapped";
   $self->{threads} //= 2;
+  $self->{samdir} //= ".";     # folder for the SAM files, the largest temporary files
   $self->{bt2_dir} = $ENV{'BOWTIE2_INDEXES'} . '/';
   
   bless $self, $class;
@@ -175,7 +176,7 @@ sub mapper {
   }
   my $seqfiles = join(",", @{$self->{seqfile}} );
   $indx = basename($indx);
-  $self->{sam} = "subx.$indx.sam";
+  $self->{sam} = "$self->{samdir}/subx.$indx.sam";
   $self->{logfile} = "subx.$indx.log";
   
   my $sensitive = "--very-sensitive";

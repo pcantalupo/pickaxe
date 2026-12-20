@@ -10,6 +10,10 @@ The job output in the fake samples is modeled on real messages. If you change th
 
 `t/test_prefer.sh` checks which `--constraint` and `--prefer` lines `pickaxe.pl` writes to the job file. It uses a fake `sbatch`, so it submits nothing; it needs annotater's lib on `PERL5LIB`. It prints `PASS`, or one `FAIL: ...` line per failed check and the folder with the test files and logs, and exits 1.
 
+## Test of the temporary files and restarts
+
+`t/test_scratch.sh` checks which temporary files `pickaxe.job` puts in `$SLURM_SCRATCH`, and where a second run starts after a job failed in preprocessing, on the first or second subtraction index, or after subtraction. It runs `pickaxe.pl --shell` with the real `subxpipeline.pl` and fake versions of the other tools, so it needs no databases and submits nothing; it needs annotater's lib on `PERL5LIB`. It prints `PASS`, or one `FAIL: ...` line per failed check and the folder with the test files and logs, and exits 1.
+
 ## Fast test on HTC
 
 `t/fasttest.sh` runs every pipeline step (preprocessing, two-index subtraction, virus mapping, megahit assembly, RepeatMasker, filters, annotater BLAST with local taxonomy) on the 10k-read sample in under a minute. It uses small references on `/vast/uchandran/pgc92/refs` (fast storage) instead of the full set on `/ix/jpipas`; each subfolder there has a README describing how it was built.
