@@ -55,6 +55,8 @@ TRIM_LEFT=__TRIMLEFT__
 TRIM_RIGHT=__TRIMRIGHT__
 SKIPMESSAGE="Skipping step since it has already been performed"
 OKFILEDIR="okfiles/"
+# large temporary files go to the node's own disk; Slurm deletes $SLURM_SCRATCH when the job ends
+SCRATCHDIR="${SLURM_SCRATCH:-.}"
 
 # Preflight: sbatch copies PATH, PERL5LIB and env vars from the shell that ran pickaxe.pl; fail fast if any are missing
 PREFLIGHT_VARS="BOWTIE2_INDEXES"
@@ -89,6 +91,7 @@ echo "Preflight OK (perl $(perl -e 'print $^V'))"
 
 echo -e "\nPipeline starting: $(date)" && s=$(date +%s)
 echo SLURM_JOBID: $SLURM_JOBID
+echo "Temporary files: $SCRATCHDIR"
 mkdir -p $OKFILEDIR
 
 ##################################################################################################
@@ -139,7 +142,7 @@ if [[ ! -e "$STEP_OKFILE" ]]; then
     elif [[ $AIDTYPE = srr ]]; then
         echo "Downloading SRR fastq with fasterq-dump"
         module load sra-tools/3.2.1
-        fasterq-dump --split-3 -t "${SLURM_SCRATCH:-.}" "$AID"
+        fasterq-dump --split-3 -t "$SCRATCHDIR" "$AID"
     elif [[ $AIDTYPE = fastq ]]; then
         echo "Doing nothing for this step since input is Fastq"
     else
