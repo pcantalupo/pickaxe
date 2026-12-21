@@ -100,6 +100,13 @@ subx = map_chr(logs, \(x) {
   str_c(basename(str_remove(indexes, "\\t.*")), collapse = "; ")
 })
 
+# raw reads in millions, such as 360.8M, from the same line as RawReads in pickaxe.pl --stats; NA until preprocessing finishes
+num_reads = map_dbl(logs, \(x) {
+  reads = str_extract(grep("^[0-9]+ FASTQ reads", x, value = TRUE, useBytes = TRUE), "^[0-9]+")
+  as.numeric(last(reads, default = NA_character_)) / 1e6
+})
+num_reads = if_else(is.na(num_reads), NA_character_, sprintf("%.1fM", num_reads))
+
 # searches in the annotater config
 annotater_config = map_chr(dirs, \(d) {
   conf = list.files(file.path(d, "annotator"), pattern = "conf", full.names = TRUE)
@@ -146,9 +153,11 @@ status = tibble(
   annotater_version = file.exists(file.path(dirs, "annotator/version.txt")),
   annotater_config = na_if(annotater_config, ""),
   annotater_BE_report = file.exists(file.path(dirs, "annotator/ann.wTax.BE.report.txt")),
-  jobid = jobid
+  jobid = jobid,
+  num_reads = num_reads
 ) %>%
-  left_join(slurm, by = "jobid")
+  left_join(slurm, by = "jobid") %>%
+  relocate(jobid, state, num_reads, .after = aid)
 stopifnot(identical(status$aid, aids))
 if (!opts$verbose) {
   status = select(status, -flagstat)

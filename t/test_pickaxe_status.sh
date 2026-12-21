@@ -20,6 +20,7 @@ touch zeta_.pickaxe/annotator/{ann.wTax.BE.report.txt,version.txt}
 printf '%s\n' '-exec blastn -db nt' '-exec diamond -d nr' > zeta_.pickaxe/annotator/annotater.config
 {
     printf 'SLURM_JOBID: 103\n'
+    printf "360797617 FASTQ reads\n"
     printf 'Bowtie2 index version information (index, numseqs, date, filesize)\n'
     printf '/refs/ucsc_genes_hg38\t104178\t10/29/2014\t86244807\n'
     printf '/refs/hepb\t10\t07/16/2022\t4096\n'
@@ -31,7 +32,7 @@ printf '%s\n' '-exec blastn -db nt' '-exec diamond -d nr' > zeta_.pickaxe/annota
 # harmless 'error' text must be ignored
 mkdir -p SRR9/okfiles SRR9/annotator
 touch SRR9/okfiles/{1_extract_unmapped_reads,9_repeat_sorter,11_filter_low_entropy_contigs}.OK SRR9/annotator/version.txt
-printf '%s\n' 'SLURM_JOBID: 101' 'No. of allowed errors:' \
+printf '%s\n' 'SLURM_JOBID: 101' '10000 FASTQ reads' 'No. of allowed errors:' \
     'Opening the input file... Error: Error detecting input file format. Input file seems to be empty.' \
     > SRR9/pickaxe.job.SRR9.out
 # the values behind the labels human_v1 and human_nt_nr_virus in assets/status_labels.tsv
@@ -65,13 +66,13 @@ printf '%s\n' '# comment' zeta_ SRR9 '' SRR5 SRR7 b.bam alpha > aid.txt
 touch empty.txt
 
 tr '|' '\t' > expected.tsv <<'EOF'
-aid|last_step|pipeline_ended|job_output|flagstat|subx|unmapped.fq.gz|kv.vrs.hg19.bam|raw_contigs|relative_abundance|annotater_version|annotater_config|annotater_BE_report|jobid|state|time_limit|time|cpus|req_mem|node
-zeta_|done|all steps finished|TRUE|FALSE|ucsc_genes_hg38; hepb|TRUE|TRUE|TRUE|TRUE|TRUE|-exec blastn -db nt; -exec diamond -d nr|TRUE|103|COMPLETED|2-00:00:00|21:04:33|12|96000M|n3
-SRR9|11_filter_low_entropy_contigs|NA|TRUE|FALSE|human_v1|FALSE|FALSE|FALSE|FALSE|TRUE|human_nt_nr_virus|FALSE|101|RUNNING|2-00:00:00|05:00:00|12|96000M|n1
-SRR5|3_preprocess_fastq; ERROR: Step 4 failed with error code 1|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE|NA|NA|NA|NA|NA|NA|NA
-SRR7|ERROR: Step 0 failed with error code 1|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE|102|OUT_OF_MEMORY|2-00:00:00|02:39:25|12|96000M|n2
-b.bam|2_samtools_stats; slurmstepd: error: *** JOB 1 ON n1 CANCELLED AT 2026-12-17T11:03:35 DUE TO TIME LIMIT ***|NA|TRUE|TRUE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE|NA|NA|NA|NA|NA|NA|NA
-alpha|TBD|NA|FALSE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE|NA|NA|NA|NA|NA|NA|NA
+aid|jobid|state|num_reads|last_step|pipeline_ended|job_output|flagstat|subx|unmapped.fq.gz|kv.vrs.hg19.bam|raw_contigs|relative_abundance|annotater_version|annotater_config|annotater_BE_report|time_limit|time|cpus|req_mem|node
+zeta_|103|COMPLETED|360.8M|done|all steps finished|TRUE|FALSE|ucsc_genes_hg38; hepb|TRUE|TRUE|TRUE|TRUE|TRUE|-exec blastn -db nt; -exec diamond -d nr|TRUE|2-00:00:00|21:04:33|12|96000M|n3
+SRR9|101|RUNNING|0.0M|11_filter_low_entropy_contigs|NA|TRUE|FALSE|human_v1|FALSE|FALSE|FALSE|FALSE|TRUE|human_nt_nr_virus|FALSE|2-00:00:00|05:00:00|12|96000M|n1
+SRR5|NA|NA|NA|3_preprocess_fastq; ERROR: Step 4 failed with error code 1|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE|NA|NA|NA|NA|NA
+SRR7|102|OUT_OF_MEMORY|NA|ERROR: Step 0 failed with error code 1|NA|TRUE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE|2-00:00:00|02:39:25|12|96000M|n2
+b.bam|NA|NA|NA|2_samtools_stats; slurmstepd: error: *** JOB 1 ON n1 CANCELLED AT 2026-12-17T11:03:35 DUE TO TIME LIMIT ***|NA|TRUE|TRUE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE|NA|NA|NA|NA|NA
+alpha|NA|NA|NA|TBD|NA|FALSE|FALSE|NA|FALSE|FALSE|FALSE|FALSE|FALSE|NA|FALSE|NA|NA|NA|NA|NA
 EOF
 
 # fake sacct: answers only for the three job IDs in the job output, in another order than the samples
@@ -94,8 +95,8 @@ diff expected.tsv verbose.tsv || { echo "FAIL: verbose.tsv differs from expected
 [[ -s verbose.xlsx ]] || { echo "FAIL: verbose.xlsx was not written"; fail=1; }
 unzip -p verbose.xlsx xl/workbook.xml | grep -q 'name="labels"' || { echo "FAIL: verbose.xlsx has no labels sheet"; fail=1; }
 
-# 2. piped samples, no --verbose: the same table without flagstat (column 5)
-cut -f 1-4,6- expected.tsv > expected.piped.tsv
+# 2. piped samples, no --verbose: the same table without flagstat (column 8)
+cut -f 1-7,9- expected.tsv > expected.piped.tsv
 cat aid.txt | "$script" --outfile piped.tsv > piped.log 2>&1 || { echo "FAIL: piped run exited with an error"; fail=1; }
 diff expected.piped.tsv piped.tsv || { echo "FAIL: piped.tsv differs from expected.piped.tsv"; fail=1; }
 
