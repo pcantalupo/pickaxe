@@ -238,30 +238,26 @@ sub collate() {
     croak "Virusfasta " .  $self->{params}{virusfasta} . " was not found\nPlease specify a virus fasta sequence file with '--virusfasta VIRUSFASTA' or specify in pickaxe.config configuration file\n\n";
   }
 
-  my $outfile = $self->{params}{collatefile};
-  if ( !-e $outfile || (-e $outfile && $self->{force}) ) {
-    unlink ($outfile) or die "collate: can't remove $outfile: $!\n" if (-e $outfile);
+  my $collate_method = $self->{params}{collate};
+  if ($collate_method !~ /^(blast|virus|both)$/) {
+    croak ("Unknown collate method $collate_method\n");
+  }
 
+  # each report is checked on its own, so making one never blocks or removes the other
+  if ($collate_method ne 'virus' && $self->_can_write_report($self->{params}{collatefile})) {
     # only collate the hits from individual report files that pass entropy cutoffs
-    my $collate_method = $self->{params}{collate};
-    if ($collate_method eq 'both') {
-      $self->_collate_blast();
-      $self->_collate_virus();
-    }
-    elsif ($collate_method eq 'blast') {
-      $self->_collate_blast();
-    }
-    elsif ($collate_method eq 'virus') {
-      $self->_collate_virus();
-    }
-    else {
-      croak ("Unknown collate method $collate_method\n");
-    }
+    $self->_collate_blast();
   }
-  else {
-    print "report files exist so not overwriting...add -f argument to force\n";
-  
+  if ($collate_method ne 'blast' && $self->_can_write_report($self->{params}{summarizefile})) {
+    $self->_collate_virus();
   }
+}
+
+sub _can_write_report {
+  my ($self, $outfile) = @_;
+  return 1 if (!-e $outfile || $self->{force});
+  print "$outfile exists so not overwriting...add -f argument to force\n";
+  return 0;
 }
 
 sub _collate_blast {
