@@ -52,13 +52,20 @@ sbatch --dependency=afterok:"$jobid" --kill-on-invalid-dep=yes --job-name=fastte
 module purge
 module load samtools/1.14 blast-plus/2.13.0
 cd "$out"
+fail=0
+grep -q NC_001538 SRR11074364_.pickaxe/virus_report.tsv || { echo "FASTTEST FAIL: NC_001538 not in the job's virus_report.tsv"; fail=1; }
 pickaxe.pl ${opts[*]} --collate both SRR11074364_
+# without virus_report.tsv, as in samples from older versions, collate must make the same report and keep report_BLAST.tsv
+sort report_ViralRefSeq.tsv > from_job.txt
+rm SRR11074364_.pickaxe/virus_report.tsv
+pickaxe.pl ${opts[*]} --collate virus --force SRR11074364_
+sort report_ViralRefSeq.tsv | cmp - from_job.txt || { echo "FASTTEST FAIL: report_ViralRefSeq.tsv differs when collate makes virus_report.tsv"; fail=1; }
+test -s SRR11074364_.pickaxe/virus_report.tsv || { echo "FASTTEST FAIL: collate did not save virus_report.tsv"; fail=1; }
 pickaxe.pl ${opts[*]} --extendcontigs SRR11074364_
 pickaxe.pl ${opts[*]} --stats SRR11074364_
 
 # self-check: BK polyomavirus (NC_001538) in both reports, and the contig extension BLAST ran.
 # report_ViralRefSeq.tsv drops the accession version; seqlength.tsv is legitimately empty when no contig extends.
-fail=0
 grep -q NC_001538 report_BLAST.tsv || { echo "FASTTEST FAIL: NC_001538 not in report_BLAST.tsv"; fail=1; }
 grep -q NC_001538 report_ViralRefSeq.tsv || { echo "FASTTEST FAIL: NC_001538 not in report_ViralRefSeq.tsv"; fail=1; }
 grep -q . SRR11074364_.pickaxe/extendedcontigs/*.ext1.blast.tsv || { echo "FASTTEST FAIL: no extension BLAST output in extendedcontigs/"; fail=1; }

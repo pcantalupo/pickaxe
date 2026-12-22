@@ -118,7 +118,10 @@ input is a BAM or FASTQ, the output folder name will have contain a
       the unmapped reads after performing read subtraction against bowtie2
       indexes such as hg38 
   kv.vrs.hg19.bam
-      the alignment results of unmapped reads to the reference database 
+      the alignment results of unmapped reads to the reference database
+  virus_report.tsv
+      the summary of kv.vrs.hg19.bam for each virus, without a header line
+      (joined into report_ViralRefSeq.tsv by --collate virus)
   fastp.json, fastp.html
       the fastp preprocessing report (read counts, adapters, quality)
   annotator/

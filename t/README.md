@@ -28,7 +28,7 @@ The script sources `local/environment.txt`, sets `BOWTIE2_INDEXES`, `BLASTDB`, `
 1. the pipeline job (log: `SRR11074364_.pickaxe/pickaxe.job.SRR11074364_.out`)
 2. a report job that starts after the pipeline job succeeds (`--dependency=afterok`), loads `samtools/1.14` and `blast-plus/2.13.0`, and runs `pickaxe.pl --collate both`, `--extendcontigs` and `--stats` (log: `reports.out`)
 
-The report job ends with a check: BK polyomavirus (`NC_001538`) must be in `report_BLAST.tsv` and `report_ViralRefSeq.tsv`, and the contig extension BLAST must have produced output. It prints `FASTTEST PASS`, or one `FASTTEST FAIL: ...` line per failed check and exits 1.
+The report job ends with a check: BK polyomavirus (`NC_001538`) must be in the pipeline job's `virus_report.tsv`, `report_BLAST.tsv` and `report_ViralRefSeq.tsv`, and the contig extension BLAST must have produced output. It also deletes `virus_report.tsv` and runs `--collate virus --force`, which must make the same `report_ViralRefSeq.tsv` and leave `report_BLAST.tsv` in place. It prints `FASTTEST PASS`, or one `FASTTEST FAIL: ...` line per failed check and exits 1.
 
 ## Full test
 

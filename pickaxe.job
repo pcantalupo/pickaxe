@@ -41,6 +41,8 @@ SEQLENGTH=500
 ANNOTCONF=__ANNOTATERCONF__
 OK=__OKFILE__
 NEGREFLIST=__NEGREFLIST__
+VIRUSFASTA="__VIRUSFASTA__"      # empty if pickaxe.pl did not find it
+VIRUSREPORT=__VIRUSREPORT__
 TEMP_SAM=bowtie.sam
 UNMAPPED_FQ=unmapped.fq
 ADAPTERSET=__ADAPTERSET__
@@ -67,6 +69,9 @@ if [[ $REMOTETAX != 1 ]]; then
 fi
 if [[ $SKIP_RM == 0 ]]; then
     PREFLIGHT_PROGS="$PREFLIGHT_PROGS RepeatMasker"
+fi
+if [[ -n $VIRUSFASTA ]]; then
+    PREFLIGHT_PROGS="$PREFLIGHT_PROGS summarizebam_by_ref.pl"
 fi
 for v in $PREFLIGHT_VARS; do
     if [[ -z "${!v}" ]]; then
@@ -326,6 +331,19 @@ else
     echo "$SKIPMESSAGE"
 fi
 status_report ${?} ${STEP_NUM}
+# This sample's rows for 'pickaxe.pl --collate virus'. Not a step of its own, which would renumber the later okfiles.
+# A failure here does not stop the job, because collate makes a missing report itself.
+if [[ ! -e "$STEP_OKFILE" ]]; then
+    rm -f "$VIRUSREPORT"
+    if [[ -n $VIRUSFASTA ]]; then
+        if summarizebam_by_ref.pl -a "$AID" -g "$VIRUSFASTA" -f kv.vrs.hg19.bam > "$VIRUSREPORT.tmp"; then
+            mv "$VIRUSREPORT.tmp" "$VIRUSREPORT"
+        else
+            rm -f "$VIRUSREPORT.tmp"
+            echo "WARNING: could not write $VIRUSREPORT; does $VIRUSFASTA match the virus index?"
+        fi
+    fi
+fi
 touch "$STEP_OKFILE"
 
 # Step - assemble reads

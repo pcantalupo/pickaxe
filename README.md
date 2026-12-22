@@ -28,12 +28,13 @@ This README.md and for more details run `pickaxe.pl -h`
   | Command | Needs on PATH |
   |---|---|
   | `--collate blast` | nothing beyond PICKAXE and annotater's Perl modules |
-  | `--collate virus` | `samtools` |
-  | `--collate both` | `samtools` |
+  | `--collate virus` | `samtools`, only for samples without a `virus_report.tsv` |
+  | `--collate both` | `samtools`, only for samples without a `virus_report.tsv` |
   | `--extendcontigs` | `blastn` and `makeblastdb` (blast+), `samtools` |
   | `--stats` | nothing; it reads each sample's `pickaxe.job.<ID>.out` |
 
-  `--collate virus`/`both` and `--extendcontigs` stop with an error if `samtools` or `blastn` is missing.
+  `--collate virus`/`both` and `--extendcontigs` stop with an error if a tool they need (`samtools` or `blastn`) is missing.
++ The job writes each sample's virus alignment summary to `virus_report.tsv` in the sample folder, and `--collate virus` joins these files into `report_ViralRefSeq.tsv`. For a sample without the file (run with an older version, or without the virus FASTA), `--collate virus` makes it from the BAM file and saves it, which is much slower. The job needs the FASTA file of the virus index: `--virusfasta`, or `ref_viruses_rep_genomes.fa` in `BOWTIE2_INDEXES` by default. If `pickaxe.pl` does not find it, it prints a warning and the job runs without writing the report. An existing `virus_report.tsv` is used as is, even with `--force` or another `--virusfasta`; delete it to make it again.
 + `--collate` does not overwrite a report that exists; add `--force` to replace it. Each report is checked separately, and `--collate virus` never changes `report_BLAST.tsv`.
 + `bin/join_vrs_taxonomy.R --report report_ViralRefSeq.tsv --taxonomy TAXONOMYFILE` adds virus taxonomy to the report from `--collate virus`. It joins the two TSV files on their `accession` columns and writes `report_ViralRefSeq.tax.tsv` and `report_ViralRefSeq.tax.xlsx` (change with `--outfile`). It needs the R packages `pacman`, `optparse`, `tidyverse`, `devtools` and [nvutils](https://github.com/pcantalupo/nvutils).
 + `bin/pickaxe_status.sh -a SAMPLEFILE` summarizes the progress of a batch: the last finished step, the `Pipeline ended` messages and how many samples have each output file. Run it from the folder where `pickaxe.pl` was run. Without `-a` it reads samples piped to it (`head -n 20 aids.txt | pickaxe_status.sh`), else `aid.txt`.
@@ -79,7 +80,8 @@ SRR11074364_.pickaxe/
 ├── software_versions.tsv
 ├── SRR11074364_1_5k.fastq -> /path/to/t/SRR11074364_1_5k.fastq
 ├── SRR11074364_2_5k.fastq -> /path/to/t/SRR11074364_2_5k.fastq
-└── unmapped.fq.gz
+├── unmapped.fq.gz
+└── virus_report.tsv
 ```
 
 The description of the files:
@@ -87,6 +89,7 @@ The description of the files:
 + `fastp.json`, `fastp.html` - fastp preprocessing report (read counts before and after filtering, adapters found, quality)
 + `assembly.RM.fa` - raw contigs
 + `kv.vrs.hg19.bam` - bowtie2 alignments to the Viral RefSeq database
++ `virus_report.tsv` - this sample's rows of `report_ViralRefSeq.tsv`, without the header line; empty if no read aligned
 + `annotator/` - folder containing raw results of [annotater](https://github.com/pcantalupo/annotater)
 + `report_ViralRefSeq.tsv` - summarization of the alignments to each virus reference sequence
 + `report_BLAST.tsv` - contig annotation results of the BLAST pipeline

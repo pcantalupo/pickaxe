@@ -24,6 +24,7 @@ our $ANNOTCONF = "annotater.config";
 our $ASSEMBLER = "megahit";
 our $OUTDIRSUFFIX = ".pickaxe";
 our $VIRUSBAM     = "kv.vrs.hg19.bam";
+our $VIRUSREPORT  = "virus_report.tsv";   # one sample's rows of report_ViralRefSeq.tsv, no header; written by pickaxe.job
 
 # Parameters
 #    aids - array or hash reference to list of AIDs
@@ -154,6 +155,18 @@ sub new {
       }
     }
     print "\nFound virus fasta here " . $self->{params}{virusfasta} . "\n" if ($self->debug);
+  }
+  elsif (!exists $self->{params}{extendcontigs} && !exists $self->{params}{stats}) {
+    # pickaxejob: the fasta is optional; without it the job skips the sample's virus report and collate makes it
+    my $bt2dir = $ENV{'BOWTIE2_INDEXES'} // "";
+    my $vfasta = $self->{params}{virusfasta};
+    my @candidates = defined $vfasta ? ($vfasta, "$bt2dir/$vfasta") : ("$bt2dir/ref_viruses_rep_genomes.fa");
+    my ($found) = grep { -f $_ } @candidates;
+    if (!defined $found) {
+      warn "Virus fasta not found (looked for " . join(", ", @candidates) . "), so the job will not write $VIRUSREPORT. $vfasta_error_msg\n";
+    }
+    # absolute path since the job runs in the sample folder
+    $self->{params}{virusfasta} = defined $found ? Cwd::realpath($found) : "";
   }
 
   # assembler
@@ -333,27 +346,45 @@ sub _collate_virus {
   print "Running collate virus\n" if ($self->debug);
 
   my $outfile = $self->{params}{summarizefile};
-  # summarizebam_by_ref.pl exits 0 without samtools, which would leave a header-only report
-  croak "samtools not found on PATH; needed for $outfile\n" if system("command -v samtools > /dev/null 2>&1");
-  my $header = "aid\taccession\tvname\tvlength\tseqcov\tavgdepth\taligns\tavgMAPQ\tavgScore\tavgEditDist\n";
-  open (my $out, ">", $outfile) or die "Can't open $outfile: $!\n";
-  print $out $header;
-  close ($out);
-
   my $virusfasta = $self->virusfasta;
+  my @reports;
   foreach my $aid (sort keys %{$self->aids}) {
     print "\t$aid\n" if ($self->debug);
-    
+
     my $aidtype = $self->_aid_type($aid);
     if ($aidtype eq 'bam' || $aidtype eq 'fastq') {
       $aid .= $OUTDIRSUFFIX;
     }
 
     my $bampath = $aid . "/" . $VIRUSBAM;
+    my $report  = $aid . "/" . $VIRUSREPORT;
     $aid =~ s/\.pickaxe//;
-    my $command = "summarizebam_by_ref.pl -a $aid -g $virusfasta -f $bampath >> $outfile";
-    `$command`;
+
+    # samples run before pickaxe.job wrote this report: make it now and keep it for the next collate
+    if (! -e $report) {
+      if (! -e $bampath) {
+        warn "No $bampath, so $aid is not in $outfile\n";
+        next;
+      }
+      croak "samtools not found on PATH; needed for $report\n" if system("command -v samtools > /dev/null 2>&1");
+      if (system("summarizebam_by_ref.pl -a $aid -g $virusfasta -f $bampath > $report.tmp && mv $report.tmp $report")) {
+        unlink "$report.tmp";
+        warn "Could not make $report, so $aid is not in $outfile\n";
+        next;
+      }
+    }
+    push (@reports, $report);
   }
+
+  my $header = "aid\taccession\tvname\tvlength\tseqcov\tavgdepth\taligns\tavgMAPQ\tavgScore\tavgEditDist\n";
+  open (my $out, ">", $outfile) or die "Can't open $outfile: $!\n";
+  print $out $header;
+  foreach my $report (@reports) {
+    open (my $in, "<", $report) or die "Can't open $report: $!\n";
+    print $out $_ while (<$in>);
+    close ($in);
+  }
+  close ($out) or die "Can't write $outfile: $!\n";
 }
 
 
@@ -594,6 +625,8 @@ sub runjobs {
         s/__PICKAXE_VERSION__/$VERSION/;
         
         my $vi = $self->virusindex; s/__VIRUSINDEX__/$vi/;
+        s/__VIRUSFASTA__/$self->{params}{virusfasta}/;
+        s/__VIRUSREPORT__/$VIRUSREPORT/;
 
         if (exists $self->{params}{annotconf}) {
           $ANNOTCONF = $self->{params}{annotconf};

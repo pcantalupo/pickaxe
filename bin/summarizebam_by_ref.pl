@@ -90,7 +90,7 @@ sub refdepth {
   my ($ref, $file) = @_;
 
 #  my @depth = `samtools depth $file`;
-  open (my $in, "samtools depth $file | ");
+  open (my $in, "samtools depth $file | ") or die "Can't run samtools: $!\n";
   while (<$in>) {    # each row in depth output is a successive nucleotide position in the reference sequence
     chomp;
     
@@ -98,6 +98,7 @@ sub refdepth {
     $$ref{$rid}{tp}++;           # total positions
     $$ref{$rid}{td} += $d;       # total depth
   }
+  close ($in) or die "samtools depth failed on $file\n";
 }
 
 
@@ -105,7 +106,7 @@ sub baminfo {
   my ($ref, $file, $remove) = @_;
 #  my @samlines = `samtools view $file`;
 
-  open(my $in, "samtools view $file | ");
+  open(my $in, "samtools view $file | ") or die "Can't run samtools: $!\n";
   while (<$in>) {
     chomp;
     my ($qname, $flag, $rid, $pos, $mapq, $cigar, $rnext, $pnext, $tlen, $seq, $qual, @rest) = split (/\t/,$_);
@@ -139,5 +140,6 @@ sub baminfo {
       $$ref{$rid}{mapq} += $mapq;
     }
   }
+  close ($in) or die "samtools view failed on $file\n";
 }
 
