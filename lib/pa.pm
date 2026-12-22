@@ -3,7 +3,6 @@ use strict;
 use warnings;
 use File::Path qw(remove_tree);
 use File::Basename;
-use File::Copy;
 use Annotator::Report;
 use Annotator::Blast;
 use Cwd;
@@ -449,42 +448,46 @@ sub stats {
     my $joboutputfile = "$dir/" . $self->jobfile . ".$aid.out";
     open (my $in, "<", $joboutputfile) or die "Can't open $joboutputfile for reading: $!\n";
     
+    # The job appends to this file, so it holds every attempt for this sample.
+    # Each value is stored under its own name and the last one seen wins, so a
+    # restart that skips finished steps keeps the numbers the earlier attempt
+    # printed, and a step that ran twice reports its latest numbers.
     my %stats = ();
-    my @stats = ();
+    my $in_vrs = 0;
     while (<$in>) {
-      if (/(\d+) FASTQ reads/) {  # from Step 3 Preprocessing (num reads before preprocessing occurs)
-        push (@stats, $1);
+      if (/^Step \d+ /) {   # a step header ends any VRS mapping block still open
+        $in_vrs = /VRS mapping/ ? 1 : 0;
+        next;
       }
-      elsif (/Total reads: (\d+)/) {  # from Step 4 Subtraction (num reads before subtract occurs)
-        push (@stats, $1);
+      # from Step 5 Viral reference database mapping: bowtie2 reports the reads
+      # that did NOT align, and other steps run bowtie2 too, so only count this
+      # line while inside the VRS mapping step
+      if ($in_vrs && /^\s+(\d+) \([\d.]+%\) aligned 0 times/) {
+        $stats{vrsunaligned} = $1;
+        $in_vrs = 0;
       }
-      elsif (/Unmapped reads: (\d+)/) {   # from Step 4 Subtraction (num reads after subtract)
-        $stats{nonhost} = $1;
-        push (@stats, $1); 
-      }
-      elsif (/VRS mapping/) {   # from Step 5 Viral reference database mapping (num reads mapped to references seqs)
-        my $line = <$in>;
-        $line = <$in>;
-        $line = <$in>;   # i.e. 272 (15.08%) aligned 0 times
-        $line =~ /\s+(\d+) /;
-        my $vrsmapped = $stats{nonhost} - $1;   # number nonhost reads minus those that didn't align equals the number that did align
-        push (@stats, $vrsmapped);
-      }   
-      elsif (/Raw contigs: (\d+)/) {   # from Step 6 Assembling reads (num contigs assembled)
-        push (@stats, $1);
-      }
-      elsif (/(\d+) high entropy/) {   # from Step 11 Entropy filter (num contigs remaining after entropy filter)
-        push (@stats, $1);
-      }
+      $stats{rawreads}   = $1 if (/(\d+) FASTQ reads/);      # Step 3 Preprocessing (num reads before preprocessing occurs)
+      $stats{qcreads}    = $1 if (/Total reads: (\d+)/);     # Step 4 Subtraction (num reads before subtract occurs)
+      $stats{nonhost}    = $1 if (/Unmapped reads: (\d+)/);  # Step 4 Subtraction (num reads after subtract)
+      $stats{rawcontigs} = $1 if (/Raw contigs: (\d+)/);     # Step 6 Assembling reads (num contigs assembled)
+      $stats{qccontigs}  = $1 if (/(\d+) high entropy/);     # Step 11 Entropy filter (num contigs remaining after entropy filter)
     }
-    
-    $$statsref{$aid} = \@stats;
+
+    # number of nonhost reads minus those that didn't align equals the number that did align
+    if (defined $stats{nonhost} && defined $stats{vrsunaligned}) {
+      $stats{vrsmapped} = $stats{nonhost} - $stats{vrsunaligned};
+    }
+
+    $$statsref{$aid} = \%stats;
     close ($in);
   }
-    
+
+  my @fields = qw(rawreads qcreads nonhost vrsmapped rawcontigs qccontigs);
   print join("\t", "Sample", "RawReads", "QCReads", "NonHostReads", "VirusReferenceMapped", "RawContigs", "QCContigs"),$/;
   foreach my $aid (sort keys %$statsref) {
-    print join("\t", $aid, @{$statsref->{$aid}}), $/;
+    my $s = $statsref->{$aid};
+    # NA keeps every row the same width when a step never ran and so never printed its number
+    print join("\t", $aid, map { defined $s->{$_} ? $s->{$_} : "NA" } @fields), $/;
   }
 }
 
@@ -586,12 +589,11 @@ sub runjobs {
       open (my $newjob, ">", $jobfile) or die "Can't open jobfile $jobfile for writing: $!\n";
 
       my $jobname = "$jobfile." . $aid;         # pickaxe.job.SRR1234      
+      # Each attempt appends to this one file (see --open-mode=append in the job
+      # file), so a restart cannot lose the numbers 'pickaxe.pl --stats' reads
+      # from the steps it skips.
       my $joboutputfile = "$jobname.out";       # pickaxe.job.SRR1234.out
-      if ( -e $joboutputfile ) {
-        my $backupfile = $joboutputfile . ".1";       # Careful: this only backups the last output file
-        move($joboutputfile, $backupfile);
-      }
-      
+
       $self->{params}{walltime} = '48:00:00' if (!exists $self->{params}{walltime});
       $self->{params}{cpus}     = 6          if (!exists $self->{params}{cpus});
       $self->{params}{adapterset} = ""       if (!exists $self->{params}{adapterset});
@@ -669,7 +671,7 @@ sub runjobs {
           chomp ($jobid = `$command $jobfile`);
         }
         else {
-          `bash $jobfile > $joboutputfile 2>&1`;
+          `bash $jobfile >> $joboutputfile 2>&1`;   # append, to match --open-mode=append under sbatch
         }
       }
       print "\t$jobid";

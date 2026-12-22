@@ -90,13 +90,15 @@ last_step = map2_chr(dirs, logs, \(d, x) {
 
 # 'Pipeline ended with message: ...' in the job output
 pipeline_ended = map_chr(logs, \(x) {
-  ended = grep("Pipeline ended", x, value = TRUE, useBytes = TRUE)
+  # the job output holds every attempt, so drop a message an earlier attempt already printed
+  ended = unique(grep("Pipeline ended", x, value = TRUE, useBytes = TRUE))
   str_c(str_remove(ended, "^Pipeline ended with message: "), collapse = "; ")
 })
 
 # subtraction databases in the order used, from the 'index, numseqs, date, filesize' table in the job output
 subx = map_chr(logs, \(x) {
-  indexes = grep("^\\S+\\t\\d*\\t\\d{2}/\\d{2}/\\d{4}\\t\\d+$", x, value = TRUE, perl = TRUE, useBytes = TRUE)
+  # the job output holds every attempt, so keep one copy of a table a restart printed again
+  indexes = unique(grep("^\\S+\\t\\d*\\t\\d{2}/\\d{2}/\\d{4}\\t\\d+$", x, value = TRUE, perl = TRUE, useBytes = TRUE))
   str_c(basename(str_remove(indexes, "\\t.*")), collapse = "; ")
 })
 

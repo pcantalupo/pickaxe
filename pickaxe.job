@@ -7,6 +7,7 @@
 #SBATCH --constraint=__CONSTRAINT__
 #SBATCH --prefer=__PREFER__
 #SBATCH --output=__OUTPUTFILE__
+#SBATCH --open-mode=append  # a restart skips finished steps, so keep the earlier attempts' numbers for 'pickaxe.pl --stats'
 #SBATCH --job-name=__NAME__
 # #  #SBATCH --mem=__MEM__g
 
