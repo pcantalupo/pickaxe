@@ -116,6 +116,20 @@ The files needed to restart are always in the sample folder: the preprocessed re
 + A job that failed later starts at the step that failed.
 
 
+# Resource use
+
+Rough figures for **one sample of about 350 million reads**, measured on AMD Turin nodes of 128 cores and 1.5 TB of RAM. Scale by your own read count, and multiply by the number of samples you run at once. Treat them as an order of magnitude, not a specification.
+
++ **Wall clock** is 5 to 6 hours.
++ **Node-local scratch** peaks at about 110 GiB, roughly 0.3 GiB per million reads. Five samples measured individually peaked between 97 and 111 GiB.
++ **The sample folder** grows to about 20 GiB of intermediates while the job runs, and three samples measured mid-run held 16 to 22 GiB. The intermediates are deleted as the pipeline finishes with them, leaving under 100 MB per sample.
++ **Memory** is the resource a job dies on, not disk. Six cores at the default 8 GB per core, 48 GB in all, finished a sample with no out-of-memory kill. Slurm reports `MaxRSS` as that full 48 GB, but the cgroup counter behind it includes page cache, so read it as "the job stayed inside its limit", not as the amount actually needed.
+
+Scratch is per node, not per job, and is shared with every other job on that node, your own included. Samples that land on the same node need about 110 GiB each out of that one filesystem, so check its size before running many at once: five concurrent samples drew about 520 GiB of a 2.9 TiB node-local filesystem.
+
+Scratch use is not flat. It peaks early in the run, falls to near zero, climbs again through assembly, then stays at zero for roughly the last 40% of the wall clock while the annotation steps run, which do no local I/O. A monitor that samples every few minutes can miss the early peak.
+
+
 # Preprocessing
 
 Step 3 pipes `cutadapt` straight into `fastp`. Both run multithreaded on `--cpus` cores, so the step no longer splits the reads into one chunk per core and concatenates the pieces back together; on a 185 GB FASTQ that concatenation alone took over six hours.
