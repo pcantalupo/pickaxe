@@ -4,6 +4,7 @@
 #SBATCH --time=__WALLTIME__
 #SBATCH -N 1  # Ensure all cores are on one machine
 #SBATCH -c __CPUS__
+#SBATCH --partition=htc
 #SBATCH --constraint=__CONSTRAINT__
 #SBATCH --prefer=__PREFER__
 #SBATCH --exclude=htc-n88  # temporary: file locks on /vast fail on this node (No locks available)

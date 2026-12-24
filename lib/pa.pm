@@ -668,7 +668,7 @@ sub runjobs {
         }
 
         if ($command ne 'bash') {
-          chomp ($jobid = `$command $jobfile`);
+          chomp ($jobid = `$command --parsable $jobfile`);
         }
         else {
           `bash $jobfile >> $joboutputfile 2>&1`;   # append, to match --open-mode=append under sbatch
