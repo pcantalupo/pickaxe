@@ -155,7 +155,7 @@ if [[ ! -e "$STEP_OKFILE" ]]; then
     elif [[ $AIDTYPE = srr ]]; then
         echo "Downloading SRR fastq with fasterq-dump"
         module load sra-tools/3.2.1
-        fasterq-dump --split-3 -t "$SCRATCHDIR" -O "$SCRATCHDIR" "$AID"
+        fasterq-dump --split-3 -t "$SCRATCHDIR" -O "$SCRATCHDIR" "$AID" 2>&1 | tee fasterq-dump.log   # the counts go to stderr
     elif [[ $AIDTYPE = fastq ]]; then
         echo "Doing nothing for this step since input is Fastq"
     else
@@ -165,6 +165,10 @@ else
     echo $SKIPMESSAGE    
 fi
 status_report "$?" "$STEP_NUM"
+# Record the read count the download reports, so preprocessing can verify it saw them all.
+if [[ -s fasterq-dump.log ]]; then
+    perl -ne 'if (/reads written\s*:\s*([\d,]+)/) { $n = $1; $n =~ s/,//g; print "$n\n"; exit }' fasterq-dump.log > download_reads.txt
+fi
 touch "$STEP_OKFILE"
 
 # Step - extract unmapped reads from BAM file
@@ -262,6 +266,14 @@ if [[ ! -e "$STEP_OKFILE" ]]; then
 # -W 1 makes -5 -3 trim one base at a time, matching prinseq's trim_qual_window 1 / type min. At fastp's
 # default window of 4 the mean lets one bad base take three good ones, eroding reads below the -l 30 cutoff.
 echo "Running cutadapt: trimming TruSeq + others, piped into fastp"
+# -m 1 discards reads that trimming leaves empty. A read made only of TSO plus adapter trims
+# to nothing, and cutadapt then emits a record with blank sequence and quality lines; fastp
+# 1.0.1 mis-parses such a record arriving on stdin at scale and stops there, reporting
+# "Expected '+', got" against input that is perfectly valid on disk. Measured on
+# SRR28747059: 18,000 of 325,362,829 reads trim to zero length, and without -m 1 the stream
+# stops at read 90,836,282, silently losing 72% of the sample.
+# cutadapt and fastp write their reports to separate files; interleaving both in the job log
+# makes it impossible to tell which one raised an error.
 cutadapt -j "$THREADS" \
          -g GTTTCCCAGTCACGATA    -a TATCGTGACTGGGAAAC \
          -g GACCATCTAGCGACCTCCAC -a GTGGAGGTCGCTAGATGGTC \
@@ -270,14 +282,56 @@ cutadapt -j "$THREADS" \
          -a AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATC -a AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT \
          -a CTGTCTCTTATACACATCTCCGAGCCCACGAGAC -a CTGTCTCTTATACACATCTGACGCTGCCGACGA -a CTGTCTCTTATACACATCT \
          $ADAPTEROPTIONS \
-         -n 15 -O 5 -o - "$TEMP_IN" \
+         -n 15 -O 5 -m 1 -o - "$TEMP_IN" 2> cutadapt.log \
   | fastp --stdin -o "$TEMP_OUT" -w "$THREADS" \
           -n 5 -e 15 -l 30 -5 -3 -W 1 --cut_mean_quality 15 -y \
           -f "$TRIM_LEFT" -t "$TRIM_RIGHT" \
-          --json fastp.json --html fastp.html || status_report $? $STEP_NUM
-# 'N FASTQ reads' is parsed by pickaxe.pl --stats as the raw read count; take it from
-# fastp's JSON (summary.before_filtering.total_reads) rather than counting the file again
-perl -ne 'if (/"total_reads":(\d+)/) { print "$1 FASTQ reads\n"; exit }' fastp.json
+          --json fastp.json --html fastp.html 2> fastp.log
+# With pipefail the pipeline exit status does not say which side died, so report both.
+PIPE_STATUS=("${PIPESTATUS[@]}")
+echo "--- cutadapt report"
+cat cutadapt.log
+echo "--- fastp report"
+cat fastp.log
+if [[ ${PIPE_STATUS[0]} != 0 ]]; then
+    echo "ERROR: cutadapt exited ${PIPE_STATUS[0]}, fastp exited ${PIPE_STATUS[1]}"
+    status_report "${PIPE_STATUS[0]}" "$STEP_NUM"
+fi
+status_report "${PIPE_STATUS[1]}" "$STEP_NUM"
+# Both halves of the step must account for every read. A stream that stops early can leave
+# every exit status 0, which would silently drop most of the sample.
+CUT_IN=$(perl -ne 'if (/Total reads processed:\s*([\d,]+)/) { $n = $1; $n =~ s/,//g; print "$n\n"; exit }' cutadapt.log)
+CUT_OUT=$(perl -ne 'if (/Reads written \(passing filters\):\s*([\d,]+)/) { $n = $1; $n =~ s/,//g; print "$n\n"; exit }' cutadapt.log)
+# for empty input cutadapt prints this line instead of the counts
+if grep -q "No reads processed" cutadapt.log; then
+    CUT_IN=0
+    CUT_OUT=0
+fi
+FASTP_IN=$(perl -ne 'if (/"total_reads":(\d+)/) { print "$1\n"; exit }' fastp.json)
+if [[ -z $CUT_IN || -z $CUT_OUT || -z $FASTP_IN ]]; then
+    echo "ERROR: missing read count: cutadapt in '$CUT_IN', cutadapt out '$CUT_OUT', fastp in '$FASTP_IN'"
+    exit 1
+fi
+# 'N FASTQ reads' is parsed by pickaxe.pl --stats as the raw read count; take it from cutadapt's
+# input, because fastp never sees the reads that -m 1 drops
+echo "$CUT_IN FASTQ reads"
+# 1. cutadapt must read every read the download wrote
+if [[ $AIDTYPE = srr ]]; then
+    DOWNLOAD_READS=$(cat download_reads.txt)
+    if [[ -z $DOWNLOAD_READS ]]; then
+        echo "ERROR: no 'reads written' count from fasterq-dump in fasterq-dump.log"
+        exit 1
+    fi
+    if [[ $CUT_IN -ne $DOWNLOAD_READS ]]; then
+        echo "ERROR: cutadapt read $CUT_IN reads but the download wrote $DOWNLOAD_READS"
+        exit 1
+    fi
+fi
+# 2. fastp must receive every read cutadapt passed on; a short pipe shows up here
+if [[ $FASTP_IN -ne $CUT_OUT ]]; then
+    echo "ERROR: fastp received $FASTP_IN reads but cutadapt passed on $CUT_OUT"
+    exit 1
+fi
 if [[ ! -s $TEMP_OUT ]]; then
     exitOK "no quality sequences found"
 fi

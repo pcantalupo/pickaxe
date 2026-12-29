@@ -71,9 +71,11 @@ SRR11074364_.pickaxe/
 ├── assembly.ra.tsv
 ├── assembly.RM.fa
 ├── assembly.RM.fa.fai
+├── cutadapt.log
 ├── extendedcontigs/
 ├── fastp.html
 ├── fastp.json
+├── fastp.log
 ├── kv.vrs.hg19.bam
 ├── okfiles/
 ├── pickaxe.job
@@ -89,6 +91,8 @@ SRR11074364_.pickaxe/
 The description of the files:
 + `unmapped.fq.gz` - 'non-host' reads that survived QC filtering and subtraction against host genomes.
 + `fastp.json`, `fastp.html` - fastp preprocessing report (read counts before and after filtering, adapters found, quality)
++ `cutadapt.log`, `fastp.log` - the messages of each preprocessing tool, also copied into the job output
++ `fasterq-dump.log`, `download_reads.txt` - SRA input only: the messages of `fasterq-dump` and the number of reads it wrote
 + `assembly.RM.fa` - raw contigs
 + `kv.vrs.hg19.bam` - bowtie2 alignments to the Viral RefSeq database
 + `virus_report.tsv` - this sample's rows of `report_ViralRefSeq.tsv`, without the header line; empty if no read aligned
@@ -137,6 +141,10 @@ Scratch use is not flat. It peaks early in the run, falls to near zero, climbs a
 Step 3 pipes `cutadapt` straight into `fastp`. Both run multithreaded on `--cpus` cores, so the step no longer splits the reads into one chunk per core and concatenates the pieces back together; on a 185 GB FASTQ that concatenation alone took over six hours.
 
 `cutadapt` keeps the adapter trimming it always did, with the same 13 adapters and the same `-n 15 -O 5`, so the file given to `--adapterfile` still uses cutadapt syntax. fastp replaces PRINSEQ-lite for quality and length filtering. fastp cannot anchor an adapter to the start of a read, which is what cutadapt's `-g` does, so adapter removal stays with cutadapt.
+
+cutadapt also runs with `-m 1`, which drops reads that adapter trimming leaves empty. fastp 1.0.1 can stop early at such a read when it reads from a pipe. `RawReads` in `--stats` is the number of reads cutadapt read, so it includes the dropped reads.
+
+The step stops with an `ERROR:` line if reads go missing: cutadapt must read as many reads as `fasterq-dump` wrote (SRA input only), and fastp must receive as many reads as cutadapt passed on. A count that cannot be found is also an error.
 
 The filter values are unchanged: average quality 15 (`-e`), quality trimming from both ends at 15 (`-5 -3 --cut_mean_quality`), minimum length 30 (`-l`), and `--trim_left`/`--trim_right` (`-f`/`-t`). Quality trimming also passes `-W 1`, which removes one base at a time like PRINSEQ's `-trim_qual_window 1`; at fastp's default window of 4 the window mean lets one bad base take three good ones, which pushed a fifth of a low-quality run below the length cutoff. Three things do differ from the PRINSEQ behavior:
 

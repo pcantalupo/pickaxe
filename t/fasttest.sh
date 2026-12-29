@@ -32,6 +32,8 @@ export NODESDMP=$refs/taxonomy/nodes.dmp
 
 mkdir -p "$out"
 ln -s "$here/SRR11074364_1_5k.fastq" "$here/SRR11074364_2_5k.fastq" "$out/"
+# one read that is only adapter: it trims to nothing, so cutadapt -m 1 must drop it and RawReads must still count it
+printf '@adapter_only\nAGATCGGAAGAGCACACGTCTGAACTCCAGTCA\n+\nFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF\n' > "$out/SRR11074364_3_adapter_only.fastq"
 cd "$out"
 
 opts=(--config "$here/pickaxe.config" --annotconf "$here/annotater.config"
@@ -62,13 +64,16 @@ pickaxe.pl ${opts[*]} --collate virus --force SRR11074364_
 sort report_ViralRefSeq.tsv | cmp - from_job.txt || { echo "FASTTEST FAIL: report_ViralRefSeq.tsv differs when collate makes virus_report.tsv"; fail=1; }
 test -s SRR11074364_.pickaxe/virus_report.tsv || { echo "FASTTEST FAIL: collate did not save virus_report.tsv"; fail=1; }
 pickaxe.pl ${opts[*]} --extendcontigs SRR11074364_
-pickaxe.pl ${opts[*]} --stats SRR11074364_
+pickaxe.pl ${opts[*]} --stats SRR11074364_ | tee stats.tsv
 
 # self-check: BK polyomavirus (NC_001538) in both reports, and the contig extension BLAST ran.
 # report_ViralRefSeq.tsv drops the accession version; seqlength.tsv is legitimately empty when no contig extends.
 grep -q NC_001538 report_BLAST.tsv || { echo "FASTTEST FAIL: NC_001538 not in report_BLAST.tsv"; fail=1; }
 grep -q NC_001538 report_ViralRefSeq.tsv || { echo "FASTTEST FAIL: NC_001538 not in report_ViralRefSeq.tsv"; fail=1; }
 grep -q . SRR11074364_.pickaxe/extendedcontigs/*.ext1.blast.tsv || { echo "FASTTEST FAIL: no extension BLAST output in extendedcontigs/"; fail=1; }
+# the adapter-only read: dropped by cutadapt, still counted in RawReads (10,000 reads + 1)
+grep -qE 'Reads that were too short: +[1-9]' SRR11074364_.pickaxe/cutadapt.log || { echo "FASTTEST FAIL: cutadapt -m 1 did not drop the adapter-only read"; fail=1; }
+grep -qP '^SRR11074364_\t10001\t' stats.tsv || { echo "FASTTEST FAIL: RawReads is not 10001"; fail=1; }
 if [[ \$fail == 1 ]]; then
     exit 1
 fi

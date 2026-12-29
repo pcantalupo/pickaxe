@@ -22,7 +22,8 @@ for p in relabundance.pl RepeatSorter.pl getseqs_minlength.pl entropy.pl Reann.p
     printf '#!/usr/bin/env perl\n1;\n' > "bin/$p"
 done
 printf '#!/bin/bash\nexit 1\n' > bin/RepeatMasker
-# writes one read per file to the -O folder; SRR000007 is paired
+# writes one read per file to the -O folder and the read count to stderr, like the real tool; SRR000007 is paired,
+# and SRR000010 loses a read: it reports 2 but writes 1
 cat > bin/fasterq-dump <<'EOF'
 #!/bin/bash
 echo "fake download"
@@ -35,14 +36,19 @@ done
 if [[ $id == SRR000007 ]]; then
     printf '@r1\nACGT\n+\nIIII\n' > "$out/${id}_1.fastq"
     printf '@r2\nACGT\n+\nIIII\n' > "$out/${id}_2.fastq"
+    echo "reads written   : 2" >&2
 else
     printf '@r1\nACGT\n+\nIIII\n' > "$out/$id.fastq"
+    if [[ $id == SRR000010 ]]; then echo "reads written   : 2" >&2; else echo "reads written   : 1" >&2; fi
 fi
 EOF
 cat > bin/cutadapt <<'EOF'
 #!/bin/bash
 if [[ $1 == --version ]]; then echo 5.1; exit; fi
 ls "$(dirname "${@: -1}")" > cutadapt_saw.txt     # files next to temp.fastq when preprocessing starts
+n=$(grep -c '^@r' "${@: -1}")
+echo "Total reads processed:      $n" >&2
+echo "Reads written (passing filters):      $n (100.0%)" >&2
 cat "${@: -1}"
 EOF
 # called as: fastp --stdin -o OUTFILE.gz ...
@@ -50,7 +56,7 @@ cat > bin/fastp <<'EOF'
 #!/bin/bash
 if [[ $1 == --version ]]; then echo "fastp 1.0.1"; exit; fi
 gzip -c > "$3"
-echo '"total_reads":1' > fastp.json
+gunzip -c "$3" | grep -c '^@r' | sed 's/^/"total_reads":/' > fastp.json
 EOF
 printf '#!/bin/bash\necho Sequence-1\n' > bin/bowtie2-inspect
 # Subtraction: no read aligns, and the "SAM" is the reads themselves. Fails on the index named in FAIL_INDEX.
@@ -168,6 +174,11 @@ check "no scratch: raw FASTQ is gone" test -s SRR000008/SRR000008.fastq
 subx="" run SRR000009
 check "no index: wrong unmapped.fq.gz" reads SRR000009 1
 check "no index: wrong read count" grep -q "^Total reads: 1$" SRR000009/pickaxe.job.SRR000009.out
+
+# 10. preprocessing sees fewer reads than the download reported: stop instead of going on with partial data
+run SRR000010
+check "short download: no error" grep -q "ERROR: cutadapt read 1 reads but the download wrote 2" SRR000010/pickaxe.job.SRR000010.out
+check "short download: preprocessing marked as done" test ! -e SRR000010/okfiles/3_preprocess_fastq.OK
 
 if [[ $fail == 1 ]]; then
     echo "Test files and logs: $tmp"
