@@ -140,7 +140,7 @@ Scratch use is not flat. It peaks early in the run, falls to near zero, climbs a
 
 Step 3 pipes `cutadapt` straight into `fastp`. Both run multithreaded on `--cpus` cores, so the step no longer splits the reads into one chunk per core and concatenates the pieces back together; on a 185 GB FASTQ that concatenation alone took over six hours.
 
-`cutadapt` keeps the adapter trimming it always did, with the same 13 adapters and the same `-n 15 -O 5`, so the file given to `--adapterfile` still uses cutadapt syntax. fastp replaces PRINSEQ-lite for quality and length filtering. fastp cannot anchor an adapter to the start of a read, which is what cutadapt's `-g` does, so adapter removal stays with cutadapt.
+`cutadapt` keeps the adapter trimming it always did, with the same 13 adapters and the same `-n 15 -O 5`, so the file given to `--adapterfile` still uses cutadapt syntax. It can have several lines, for example one adapter per line; `pickaxe.pl` stops if the file is missing or empty. fastp replaces PRINSEQ-lite for quality and length filtering. fastp cannot anchor an adapter to the start of a read, which is what cutadapt's `-g` does, so adapter removal stays with cutadapt.
 
 cutadapt also runs with `-m 1`, which drops reads that adapter trimming leaves empty. fastp 1.0.1 can stop early at such a read when it reads from a pipe. `RawReads` in `--stats` is the number of reads cutadapt read, so it includes the dropped reads.
 

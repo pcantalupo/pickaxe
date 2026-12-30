@@ -49,7 +49,7 @@ VIRUSREPORT=__VIRUSREPORT__
 TEMP_SAM=bowtie.sam
 UNMAPPED_FQ=unmapped.fq
 ADAPTERSET=__ADAPTERSET__
-ADAPTEROPTIONS=__ADAPTEROPTIONS__
+ADAPTEROPTIONS="__ADAPTEROPTIONS__"
 SKIP_RM=__SKIP_RM__
 REMOTETAX=__REMOTETAX__
 EXITSUBX=__EXITSUBX__
@@ -266,6 +266,7 @@ if [[ ! -e "$STEP_OKFILE" ]]; then
 # -W 1 makes -5 -3 trim one base at a time, matching prinseq's trim_qual_window 1 / type min. At fastp's
 # default window of 4 the mean lets one bad base take three good ones, eroding reads below the -l 30 cutoff.
 echo "Running cutadapt: trimming TruSeq + others, piped into fastp"
+echo "Extra cutadapt options from --adapterfile: ${ADAPTEROPTIONS:-none}"
 # -m 1 discards reads that trimming leaves empty. A read made only of TSO plus adapter trims
 # to nothing, and cutadapt then emits a record with blank sequence and quality lines; fastp
 # 1.0.1 mis-parses such a record arriving on stdin at scale and stops there, reporting
