@@ -10,6 +10,10 @@ The job output in the fake samples is modeled on real messages. If you change th
 
 `t/test_prefer.sh` checks which `--constraint` and `--prefer` lines `pickaxe.pl` writes to the job file. It uses a fake `sbatch`, so it submits nothing; it needs annotater's lib on `PERL5LIB`. It prints `PASS`, or one `FAIL: ...` line per failed check and the folder with the test files and logs, and exits 1.
 
+## Test of the adapter file
+
+`t/test_adapterfile.sh` checks that all options in the file given to `--adapterfile` reach `pickaxe.job` as separate words, and that `pickaxe.pl` stops if the file is missing or empty. It uses a fake `sbatch`, so it submits nothing; it needs annotater's lib on `PERL5LIB`. It prints `PASS`, or one `FAIL: ...` line per failed check and the folder with the test files and logs, and exits 1.
+
 ## Test of the temporary files and restarts
 
 `t/test_scratch.sh` checks which temporary files `pickaxe.job` puts in `$SLURM_SCRATCH`, and where a second run starts after a job failed in preprocessing, on the first or second subtraction index, or after subtraction. It also checks that the job stops when preprocessing sees fewer reads than the download reported. It runs `pickaxe.pl --shell` with the real `subxpipeline.pl` and fake versions of the other tools, so it needs no databases and submits nothing; it needs annotater's lib on `PERL5LIB`. It prints `PASS`, or one `FAIL: ...` line per failed check and the folder with the test files and logs, and exits 1.

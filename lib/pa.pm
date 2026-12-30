@@ -193,14 +193,17 @@ sub new {
   }
 
   # adapter file
-  if (exists $self->{params}{adapterfile} && -e $self->{params}{adapterfile}) {
+  if (exists $self->{params}{adapterfile}) {
     my $af = $self->{params}{adapterfile};
     open (my $AF, "<", $af) or croak ("Can't open $af for reading: $!\n");
+    my @opts;
     while (<$AF>) {
-      chomp;
-      $self->{params}{adapteroptions} = $_;
+      s/^\s+|\s+$//g;
+      push @opts, $_ if ($_ ne '');
     }
     close ($AF);
+    croak "No cutadapt options in $af. Please add some or leave out '--adapterfile'\n" if (!@opts);
+    $self->{params}{adapteroptions} = join(" ", @opts);
   }
 
   $self->aids;
