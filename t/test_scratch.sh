@@ -180,6 +180,15 @@ run SRR000010
 check "short download: no error" grep -q "ERROR: cutadapt read 1 reads but the download wrote 2" SRR000010/pickaxe.job.SRR000010.out
 check "short download: preprocessing marked as done" test ! -e SRR000010/okfiles/3_preprocess_fastq.OK
 
+# 11. no scratch, and the preprocessing okfile cannot be written (a dangling link, so 'touch' fails): the reads must survive
+mkdir -p SRR000011/okfiles
+ln -s "$tmp/missing/okfile" SRR000011/okfiles/3_preprocess_fastq.OK
+run_noscratch SRR000011
+check "preprocessing okfile: job went on" test ! -e SRR000011/pickaxe.OK
+rm SRR000011/okfiles/3_preprocess_fastq.OK
+run_noscratch SRR000011
+check "preprocessing okfile: wrong unmapped.fq.gz after the restart" reads SRR000011 1
+
 if [[ $fail == 1 ]]; then
     echo "Test files and logs: $tmp"
     exit 1

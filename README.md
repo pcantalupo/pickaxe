@@ -93,7 +93,7 @@ The description of the files:
 + `fastp.json`, `fastp.html` - fastp preprocessing report (read counts before and after filtering, adapters found, quality)
 + `cutadapt.log`, `fastp.log` - the messages of each preprocessing tool, also copied into the job output
 + `fasterq-dump.log`, `download_reads.txt` - SRA input only: the messages of `fasterq-dump` and the number of reads it wrote
-+ `assembly.RM.fa` - raw contigs
++ `assembly.RM.fa` - assembled contigs, with repeats in lowercase (not masked with `--skip_repeatmasker`)
 + `kv.vrs.hg19.bam` - bowtie2 alignments to the Viral RefSeq database
 + `virus_report.tsv` - this sample's rows of `report_ViralRefSeq.tsv`, without the header line; empty if no read aligned
 + `annotator/` - folder containing raw results of [annotater](https://github.com/pcantalupo/annotater)
@@ -118,6 +118,8 @@ The files needed to restart are always in the sample folder: the preprocessed re
 + A job that failed before preprocessing finished starts from the beginning, including the download, if it used `$SLURM_SCRATCH`.
 + A job that failed during subtraction starts at the first unfinished index.
 + A job that failed later starts at the step that failed.
+
+The job stops with an error if it cannot record that a step finished, or if RepeatMasker writes no masked contigs without reporting that there are no repeats. Both can happen over a disk quota. Free some space, then restart the sample.
 
 
 # Resource use

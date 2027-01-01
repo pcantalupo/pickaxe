@@ -169,7 +169,7 @@ status_report "$?" "$STEP_NUM"
 if [[ -s fasterq-dump.log ]]; then
     perl -ne 'if (/reads written\s*:\s*([\d,]+)/) { $n = $1; $n =~ s/,//g; print "$n\n"; exit }' fasterq-dump.log > download_reads.txt
 fi
-touch "$STEP_OKFILE"
+touch "$STEP_OKFILE" || status_report $? "$STEP_NUM"
 
 # Step - extract unmapped reads from BAM file
 STEP_NUM=$((STEP_NUM+1))
@@ -228,7 +228,7 @@ else
     echo "$SKIPMESSAGE"
 fi
 status_report ${?} ${STEP_NUM}
-touch "$STEP_OKFILE"
+touch "$STEP_OKFILE" || status_report $? "$STEP_NUM"
 # If temp.fastq is a real file, it holds a copy of all reads, so delete the downloaded FASTQ files now.
 # If it is a symlink, it points to the download, which preprocessing still has to read.
 if [[ $AIDTYPE = srr && $SCRATCHDIR != . && ! -L "$TEMP_OUT" ]]; then
@@ -251,7 +251,7 @@ else
     echo "$SKIPMESSAGE"
 fi
 status_report ${?} ${STEP_NUM}
-touch "$STEP_OKFILE"
+touch "$STEP_OKFILE" || status_report $? "$STEP_NUM"
 
 # Step - preprocess fastq
 STEP_NUM=$((STEP_NUM+1))
@@ -339,11 +339,11 @@ else
     echo "$SKIPMESSAGE"
 fi
 status_report ${?} ${STEP_NUM}
+touch "$STEP_OKFILE" || status_report $? "$STEP_NUM"
 rm -f "$TEMP_IN"
 if [[ $AIDTYPE = srr && $SCRATCHDIR != . ]]; then
     rm -f "$SCRATCHDIR/$AID"*.fastq     # the single-file download that temp.fastq linked to
 fi
-touch "$STEP_OKFILE"
 
 # Step - SUBTRACTION
 STEP_NUM=$((STEP_NUM+1))
@@ -360,13 +360,13 @@ fi
 
 if [[ $EXITSUBX == 1 ]]; then
     gzip -f "$UNMAPPED_FQ"
-    touch "$STEP_OKFILE"
+    touch "$STEP_OKFILE" || status_report $? "$STEP_NUM"
     exitOK "exiting after subtraction step"
 fi
 else
     echo "$SKIPMESSAGE"
 fi
-touch "$STEP_OKFILE"
+touch "$STEP_OKFILE" || status_report $? "$STEP_NUM"
 
 # Step - Map to VRS
 STEP_NUM=$((STEP_NUM+1))
@@ -401,7 +401,7 @@ if [[ ! -e "$STEP_OKFILE" ]]; then
         fi
     fi
 fi
-touch "$STEP_OKFILE"
+touch "$STEP_OKFILE" || status_report $? "$STEP_NUM"
 
 # Step - assemble reads
 STEP_NUM=$((STEP_NUM+1))
@@ -436,6 +436,7 @@ if [[ ! -e "$STEP_OKFILE" ]]; then
         module load megahit/1.2.9
         megahit -v | tr ' ' '\t' >> $SVFILE
         echo "Running megahit Version: "$(megahit -v)
+        rm -rf megahit_out   # megahit refuses a folder left by an interrupted run
         megahit -r ${TEMP_IN}
         status_report ${?} megahit
         if [[ ! -s megahit_out/final.contigs.fa ]]; then
@@ -454,7 +455,7 @@ if [[ ! -e "$STEP_OKFILE" ]]; then
 else
     echo "$SKIPMESSAGE"
 fi
-touch "$STEP_OKFILE"
+touch "$STEP_OKFILE" || status_report $? "$STEP_NUM"
 
 
 # Step - relative abundance
@@ -473,7 +474,7 @@ else
     echo "$SKIPMESSAGE"
 fi
 status_report ${?} ${STEP_NUM}
-touch "$STEP_OKFILE"
+touch "$STEP_OKFILE" || status_report $? "$STEP_NUM"
 if [[ -e "$UNMAPPED_FQ" ]]; then
     gzip -f "$UNMAPPED_FQ"    # unmapped.fq -> unmapped.fq.gz
 fi
@@ -497,20 +498,23 @@ if [[ ! -e "$STEP_OKFILE" ]]; then
     if [[ $SKIP_RM == 0 ]]; then    # run RM
         RepeatMasker -pa ${THREADS} -xsmall ${TEMP_IN}
         status_report ${?} RepeatMasker
-        if [[ ! -s ${RM_OUT} ]]; then   # happens when there are no masked sequences
-            mv -v "$TEMP_IN" "$TEMP_OUT"
-        else
+        if [[ -s ${RM_OUT} ]]; then
             mv -v ${RM_OUT} ${TEMP_OUT}
+        elif grep -q "no repetitive sequences detected" "$TEMP_IN.out"; then
+            cp -v "$TEMP_IN" "$TEMP_OUT"   # keep assembly.fa until the okfile exists, so a restart can use it
+        else   # RepeatMasker can exit 0 without output, e.g. over a disk quota
+            echo "ERROR: RepeatMasker wrote no $RM_OUT and did not report that there are no repeats"
+            exit 1
         fi
     else  # skip RM
         echo "Skipping RepeatMasker step because --skip_repeatmasker in effect"
-        mv -v "$TEMP_IN" "$TEMP_OUT"  # move assembly.fa -> assembly.RM.fa    
+        cp -v "$TEMP_IN" "$TEMP_OUT"  # copy assembly.fa -> assembly.RM.fa
     fi
 else
     echo "$SKIPMESSAGE"
 fi
 status_report ${?} ${STEP_NUM}
-touch "$STEP_OKFILE"
+touch "$STEP_OKFILE" || status_report $? "$STEP_NUM"
 rm -f "$TEMP_IN"*  # removes assembly.fa, assembly.fa.alert, assembly.fa.cat, assembly.fa.out, assembly.fa.tbl
 
 if [[ $EXITRM == 1 ]]; then
@@ -533,7 +537,7 @@ else
     echo "$SKIPMESSAGE"
 fi
 status_report ${?} ${STEP_NUM}
-touch "$STEP_OKFILE"
+touch "$STEP_OKFILE" || status_report $? "$STEP_NUM"
 # do not delete the input file to this step since they are the assembled sequences that I want to keep
 
 # Step - Getting seqs >= 500bp
@@ -553,7 +557,7 @@ else
     echo "$SKIPMESSAGE"
 fi
 status_report ${?} ${STEP_NUM}
-touch "$STEP_OKFILE"
+touch "$STEP_OKFILE" || status_report $? "$STEP_NUM"
 rm -f "$TEMP_IN"
 
 # Step - Removing low entropy sequences
@@ -574,7 +578,7 @@ else
     echo "$SKIPMESSAGE"
 fi
 status_report ${?} ${STEP_NUM}
-touch "$STEP_OKFILE"
+touch "$STEP_OKFILE" || status_report $? "$STEP_NUM"
 rm -f ${TEMP_IN}
 
 if [[ $EXITENT == 1 ]]; then
@@ -619,7 +623,7 @@ else
     echo "$SKIPMESSAGE"
 fi
 status_report ${?} ${STEP_NUM}
-touch "$STEP_OKFILE"
+touch "$STEP_OKFILE" || status_report $? "$STEP_NUM"
 cp ${ANNOTCONF} annotator
 rm -f ${TEMP_IN}
 
